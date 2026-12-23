@@ -32,7 +32,7 @@ export default function ProjectNotFound() {
               </Link>
             </Button>
             <Button variant="ghost" asChild className="w-full">
-              <Link href="/businesses">
+              <Link href="/portfolio">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Businesses
               </Link>

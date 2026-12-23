@@ -26,7 +26,7 @@ export default function ClientDetailPage() {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="text-lg">Loading client...</div>
+        <div className="text-lg">Loading person...</div>
       </div>
     )
   }
@@ -37,13 +37,13 @@ export default function ClientDetailPage() {
     return (
       <div className="space-y-6">
         <Button variant="outline" asChild>
-          <Link href="/clients">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Clients
+          <Link href="/contacts">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to People
           </Link>
         </Button>
         <div className="flex flex-col items-center justify-center p-8 border rounded-lg">
-          <h3 className="text-lg font-medium">Client not found</h3>
-          <p className="mt-2 text-sm text-muted-foreground">This client may have been deleted.</p>
+          <h3 className="text-lg font-medium">Person not found</h3>
+          <p className="mt-2 text-sm text-muted-foreground">This person may have been deleted.</p>
         </div>
       </div>
     )
@@ -52,10 +52,10 @@ export default function ClientDetailPage() {
   const business = businesses.find((b) => b.id === client.businessId)
 
   const handleDelete = async () => {
-    if (!confirm(`Delete client "${client.name}"?`)) return
+    if (!confirm(`Delete "${client.name}"?`)) return
     setDeleting(true)
     deleteClient(id)
-    router.push("/clients")
+    router.push("/contacts")
   }
 
   return (
@@ -63,7 +63,7 @@ export default function ClientDetailPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild>
-            <Link href="/clients" aria-label="Back to Clients">
+            <Link href="/contacts" aria-label="Back to People">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
@@ -85,7 +85,7 @@ export default function ClientDetailPage() {
             onSynced={(twentyId) => updateClient(id, { twentyId })}
           />
           <Button variant="outline" asChild>
-            <Link href={`/clients/${id}/edit`}>
+            <Link href={`/contacts/${id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" /> Edit
             </Link>
           </Button>
@@ -100,7 +100,7 @@ export default function ClientDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle>Contact information</CardTitle>
-            <CardDescription>How to reach this client</CardDescription>
+            <CardDescription>How to reach them</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-center text-sm">
@@ -121,7 +121,7 @@ export default function ClientDetailPage() {
             )}
             <div className="flex items-center text-sm">
               <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-              <span>Client since {new Date(client.createdAt).toLocaleDateString()}</span>
+              <span>Added {new Date(client.createdAt).toLocaleDateString()}</span>
             </div>
             {(business || client.company) && (
               <div className="flex items-center text-sm">
@@ -142,7 +142,7 @@ export default function ClientDetailPage() {
         </TabsList>
         <TabsContent value="projects" className="mt-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">Client projects</h2>
+            <h2 className="text-xl font-semibold">Projects</h2>
             <Button asChild>
               <Link href="/projects/new">New Project</Link>
             </Button>

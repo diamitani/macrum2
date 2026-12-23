@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
 import { toast } from "@/components/ui/use-toast"
+import type { Side } from "@/lib/sides"
 
 // Generate a simple ID function
 function generateId(): string {
@@ -11,6 +12,10 @@ function generateId(): string {
 export interface Business {
   id: string
   name: string
+  /** Which section this company lives in. Missing means portfolio. */
+  side?: Side
+  /** Free-text heading used to group companies inside a section. */
+  group?: string
   description: string
   industry: string
   website?: string

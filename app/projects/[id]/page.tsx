@@ -13,7 +13,9 @@ import { ExpenseList } from "@/components/expense-list"
 import { AssetManager } from "@/components/asset-manager"
 import { DeleteProjectButton } from "@/components/delete-project-button"
 import { ArrowLeft, CalendarClock, Users, MessageSquare, Pencil, Sparkles } from "lucide-react"
-import { useProjects } from "@/context/project-context"
+import { ProjectEditDialog } from "@/components/project-edit-dialog"
+import { SIDES, parseDate, projectProgress, sideOf } from "@/lib/sides"
+import { useProjects, type Project } from "@/context/project-context"
 import { useBusinesses } from "@/context/business-context"
 import { useTasks } from "@/context/task-context"
 import { TaskBreakdownDialog } from "@/components/ai/task-breakdown-dialog"
@@ -26,7 +28,8 @@ export default function ProjectPage() {
   const { getProject, isLoading: projectsLoading } = useProjects()
   const { getBusiness } = useBusinesses()
   const [isLoading, setIsLoading] = useState(true)
-  const [project, setProject] = useState<any>(null)
+  const [project, setProject] = useState<Project | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const { tasks } = useTasks()
 
@@ -61,6 +64,10 @@ export default function ProjectPage() {
   if (!project) {
     return notFound()
   }
+
+  const progress = projectProgress(project, tasks)
+  const start = parseDate(project.startDate)
+  const due = parseDate(project.dueDate)
 
   // Get business data if available
   const business = project.businessId ? getBusiness(project.businessId) : null
@@ -99,17 +106,23 @@ export default function ProjectPage() {
           >
             {project.priority}
           </Badge>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
             <Pencil className="mr-2 h-4 w-4" />
-            Edit Project
+            Edit or move
           </Button>
           <DeleteProjectButton projectId={project.id} businessId={project.businessId} />
+          <ProjectEditDialog project={project} open={editOpen} onOpenChange={setEditOpen} />
         </div>
       </div>
 
       <div>
         <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
         <p className="mt-2 text-muted-foreground">{project.description}</p>
+        {project.repoUrl && (
+          <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm underline">
+            Open code repository
+          </a>
+        )}
         <p className="text-xs text-muted-foreground mt-2">
           Created {formatDistanceToNow(new Date(project.createdAt), { addSuffix: true })}
           {project.updatedAt !== project.createdAt &&
@@ -123,10 +136,10 @@ export default function ProjectPage() {
             <CardTitle className="text-sm font-medium">Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{project.progress}%</div>
-            <Progress value={project.progress} className="h-2 mt-2" />
+            <div className="text-2xl font-bold">{progress.percent}%</div>
+            <Progress value={progress.percent} className="h-2 mt-2" />
             <p className="text-xs text-muted-foreground mt-1">
-              {project.completedTasks} of {project.taskCount} tasks completed
+              {progress.done} of {progress.total} tasks completed
             </p>
           </CardContent>
         </Card>
@@ -138,17 +151,21 @@ export default function ProjectPage() {
             <div className="flex items-center gap-2">
               <CalendarClock className="h-4 w-4 text-muted-foreground" />
               <div className="text-sm">
-                {new Date(project.startDate).toLocaleDateString()} - {new Date(project.dueDate).toLocaleDateString()}
+                {start && due
+                  ? `${start.toLocaleDateString()} - ${due.toLocaleDateString()}`
+                  : due
+                    ? due.toLocaleDateString()
+                    : "No due date"}
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Due {formatDistanceToNow(new Date(project.dueDate), { addSuffix: true })}
+              {due ? `Due ${formatDistanceToNow(due, { addSuffix: true })}` : "Set one with Edit"}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Business</CardTitle>
+            <CardTitle className="text-sm font-medium">{business ? SIDES[sideOf(business)].label : "Company"}</CardTitle>
           </CardHeader>
           <CardContent>
             {business ? (
@@ -156,7 +173,7 @@ export default function ProjectPage() {
                 {business.name}
               </Link>
             ) : (
-              <span className="text-sm text-muted-foreground">Business not found</span>
+              <span className="text-sm text-muted-foreground">No company. Use Edit to pick one.</span>
             )}
           </CardContent>
         </Card>
@@ -165,8 +182,8 @@ export default function ProjectPage() {
             <CardTitle className="text-sm font-medium">Tasks</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{project.taskCount}</div>
-            <p className="text-xs text-muted-foreground">{project.completedTasks} completed</p>
+            <div className="text-2xl font-bold">{progress.total}</div>
+            <p className="text-xs text-muted-foreground">{progress.done} completed</p>
           </CardContent>
         </Card>
       </div>
@@ -196,7 +213,7 @@ export default function ProjectPage() {
             onOpenChange={setBreakdownOpen}
             brief={`${project.name}. ${project.description || ""}`.trim()}
             projectId={project.id}
-            projectContext={`Status: ${project.status}; Priority: ${project.priority}; Due: ${project.dueDate}. Existing tasks: ${tasks
+            projectContext={`Status: ${project.status}; Priority: ${project.priority}; Due: ${project.dueDate || "not set"}. Existing tasks: ${tasks
               .filter((t) => t.projectId === project.id)
               .map((t) => t.title)
               .join("; ") || "none"}`}

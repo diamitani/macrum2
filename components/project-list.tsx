@@ -7,21 +7,30 @@ import { Progress } from "@/components/ui/progress"
 import { Button } from "@/components/ui/button"
 import { CalendarClock, PlusCircle } from "lucide-react"
 import { ProjectActions } from "@/components/project-actions"
-import { useProjects } from "@/context/project-context"
+import { useProjects, type Project } from "@/context/project-context"
 import { useBusinesses } from "@/context/business-context"
+import { useTasks } from "@/context/task-context"
+import { isOverdue, parseDate, projectProgress } from "@/lib/sides"
 import { Skeleton } from "@/components/ui/skeleton"
 
 interface ProjectListProps {
   businessId?: string
   clientId?: string
+  /** Show exactly these projects instead of looking them up. */
+  projects?: Project[]
 }
 
-export function ProjectList({ businessId, clientId }: ProjectListProps) {
+export function ProjectList({ businessId, clientId, projects: given }: ProjectListProps) {
   const { projects, isLoading, deleteProject } = useProjects()
   const { getBusiness } = useBusinesses()
+  const { tasks } = useTasks()
 
-  // Filter projects based on businessId if provided
-  const filteredProjects = businessId ? projects.filter((project) => project.businessId === businessId) : projects
+  const filteredProjects =
+    given ??
+    projects.filter(
+      (project) =>
+        (!businessId || project.businessId === businessId) && (!clientId || project.clientId === clientId),
+    )
 
   const handleDeleteProject = async (projectId: string) => {
     const success = deleteProject(projectId)
@@ -65,6 +74,8 @@ export function ProjectList({ businessId, clientId }: ProjectListProps) {
     <div className="space-y-4">
       {filteredProjects.map((project) => {
         const business = getBusiness(project.businessId)
+        const progress = projectProgress(project, tasks)
+        const due = parseDate(project.dueDate)
 
         return (
           <Card key={project.id} className="overflow-hidden transition-all hover:shadow-md">
@@ -116,14 +127,16 @@ export function ProjectList({ businessId, clientId }: ProjectListProps) {
                     </Badge>
                   </div>
                   <div>
-                    <Progress value={project.progress} className="h-2" />
-                    <span className="text-xs text-muted-foreground">{project.progress}% complete</span>
+                    <Progress value={progress.percent} className="h-2" />
+                    <span className="text-xs text-muted-foreground">{progress.total > 0 ? `${progress.done} of ${progress.total} tasks done` : "No tasks yet"}</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center">
                     <CalendarClock className="h-4 w-4 text-muted-foreground mr-2" />
-                    <span className="text-sm">Due: {new Date(project.dueDate).toLocaleDateString()}</span>
+                    <span className={isOverdue(project) ? "text-sm text-destructive" : "text-sm"}>
+                      {due ? `Due ${due.toLocaleDateString()}` : "No due date"}
+                    </span>
                   </div>
                   <ProjectActions project={project} onDelete={() => handleDeleteProject(project.id)} />
                 </div>

@@ -238,8 +238,10 @@ function DataBackupCard() {
           }
           setMessage({
             kind: "ok",
-            text: `Imported ${restored} store${restored === 1 ? "" : "s"} (merged by id). Reload the app to see restored records.`,
+            text: `Imported ${restored} store${restored === 1 ? "" : "s"} (merged by id). Reloading...`,
           })
+          // Reload now: the open app still holds the old records and would save them over the import.
+          window.location.reload()
         } catch {
           setMessage({ kind: "error", text: "That file is not a valid Macrum backup." })
         } finally {

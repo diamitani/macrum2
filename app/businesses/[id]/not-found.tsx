@@ -12,13 +12,13 @@ export default function BusinessNotFound() {
       </p>
       <div className="flex gap-4">
         <Button asChild>
-          <Link href="/businesses">
+          <Link href="/portfolio">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Businesses
           </Link>
         </Button>
         <Button variant="outline" asChild>
-          <Link href="/businesses/new">Create New Business</Link>
+          <Link href="/businesses/new?side=portfolio">Create New Business</Link>
         </Button>
       </div>
     </div>

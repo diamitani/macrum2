@@ -17,6 +17,8 @@ export interface Client {
 export interface Business {
   id: string
   name: string
+  side?: "portfolio" | "client"
+  group?: string
   description: string
   industry: string
   website?: string
