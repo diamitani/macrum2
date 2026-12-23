@@ -3,11 +3,14 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
+import { SIDES } from "@/lib/sides"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
+  Briefcase,
   Building2,
+  Layers,
   FolderOpen,
   Users,
   Calendar,
@@ -29,18 +32,46 @@ interface NavigationItem {
   icon: React.ComponentType<{ className?: string }>
 }
 
-const navigation: NavigationItem[] = [
-  { name: "Dashboard", href: "/", icon: Home },
-  { name: "Businesses", href: "/businesses", icon: Building2 },
-  { name: "Projects", href: "/projects", icon: FolderOpen },
-  { name: "Tasks", href: "/tasks", icon: CheckSquare },
-  { name: "Deals", href: "/deals", icon: Handshake },
-  { name: "Twenty", href: "/twenty", icon: Network },
-  { name: "Notebook", href: "/notebook", icon: BookOpen },
-  { name: "Clients", href: "/clients", icon: Users },
-  { name: "Calendar", href: "/calendar", icon: Calendar },
-  { name: "Files", href: "/files", icon: FileText },
-  { name: "Settings", href: "/settings", icon: Settings },
+interface NavigationSection {
+  /** Heading shown above the links. The first section has none. */
+  title?: string
+  /** Colored marker that tells the two sides apart. */
+  accent?: string
+  items: NavigationItem[]
+}
+
+const sections: NavigationSection[] = [
+  { items: [{ name: "Dashboard", href: "/", icon: Home }] },
+  {
+    title: SIDES.portfolio.label,
+    accent: SIDES.portfolio.accent,
+    items: [
+      { name: "Companies", href: SIDES.portfolio.listHref, icon: Building2 },
+      { name: "Projects", href: SIDES.portfolio.projectsHref, icon: FolderOpen },
+    ],
+  },
+  {
+    title: SIDES.client.label,
+    accent: SIDES.client.accent,
+    items: [
+      { name: "Companies", href: SIDES.client.listHref, icon: Briefcase },
+      { name: "Projects", href: SIDES.client.projectsHref, icon: FolderOpen },
+      { name: "Deals", href: "/deals", icon: Handshake },
+    ],
+  },
+  {
+    title: "Everything",
+    items: [
+      { name: "All projects", href: "/projects", icon: Layers },
+      { name: "Tasks", href: "/tasks", icon: CheckSquare },
+      { name: "People", href: "/contacts", icon: Users },
+      { name: "Calendar", href: "/calendar", icon: Calendar },
+      { name: "Notebook", href: "/notebook", icon: BookOpen },
+      { name: "Files", href: "/files", icon: FileText },
+      { name: "Twenty", href: "/twenty", icon: Network },
+      { name: "Settings", href: "/settings", icon: Settings },
+    ],
+  },
 ]
 
 interface SidebarProps {
@@ -108,25 +139,48 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate }: Sid
         </div>
       )}
       <ScrollArea className="flex-1 px-3">
-        <nav className="space-y-1 py-4">
-          {navigation.map((item) => {
-            const isActive = pathname === item.href
-            return (
-              <Link key={item.name} href={item.href} onClick={onNavigate} title={collapsed ? item.name : undefined}>
-                <Button
-                  variant={isActive ? "secondary" : "ghost"}
-                  className={cn(
-                    "w-full",
-                    collapsed ? "justify-center px-0" : "justify-start",
-                    isActive && "bg-gray-100 dark:bg-gray-800",
-                  )}
-                >
-                  <item.icon className={cn("h-4 w-4", !collapsed && "mr-2")} />
-                  {!collapsed && item.name}
-                </Button>
-              </Link>
-            )
-          })}
+        <nav className="space-y-5 py-4">
+          {sections.map((section) => (
+            <div key={section.title ?? "home"} role="group" aria-label={section.title}>
+              {section.title &&
+                (collapsed ? (
+                  <div className={cn("mx-auto mb-2 h-1 w-6 rounded", section.accent ?? "bg-border")} />
+                ) : (
+                  <p className="mb-1 flex items-center gap-2 px-4 text-xs font-semibold text-muted-foreground">
+                    {section.accent && <span className={cn("h-2 w-2 rounded-full", section.accent)} />}
+                    {section.title}
+                  </p>
+                ))}
+              {section.items.map((item) => {
+                const isActive = pathname === item.href
+                const fullName =
+                  section.accent && section.title ? `${section.title}: ${item.name}` : item.name
+                return (
+                  <Button
+                    key={item.href}
+                    asChild
+                    variant={isActive ? "secondary" : "ghost"}
+                    className={cn(
+                      "w-full",
+                      collapsed ? "justify-center px-0" : "justify-start",
+                      isActive && "bg-gray-200 dark:bg-gray-800",
+                    )}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      title={collapsed ? fullName : undefined}
+                      aria-label={fullName}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      <item.icon className={cn("h-4 w-4", !collapsed && "mr-2")} />
+                      {!collapsed && item.name}
+                    </Link>
+                  </Button>
+                )
+              })}
+            </div>
+          ))}
         </nav>
       </ScrollArea>
       <div className={cn("mt-auto space-y-3 border-t", collapsed ? "p-2" : "p-4")}>

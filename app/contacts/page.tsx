@@ -15,7 +15,9 @@ import {
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { PlusCircle, Search, Users, Pencil, Trash2 } from "lucide-react"
+import Link from "next/link"
 import { useClientContext } from "@/context/client-context"
+import { useBusinesses } from "@/context/business-context"
 import { TwentyBadge } from "@/components/twenty-badge"
 import { toast } from "@/components/ui/use-toast"
 
@@ -39,10 +41,11 @@ const EMPTY_FORM: ContactFormState = {
 
 /**
  * Contacts page — the people directory. Wired to the Client context
- * (`macrum_clients`), the same store behind the Clients page.
+ * (`macrum_clients`), separate from client companies, which are Businesses with side "client".
  */
 export default function ContactsPage() {
   const { clients, isLoading, addClient, updateClient, deleteClient } = useClientContext()
+  const { getBusiness } = useBusinesses()
   const [searchQuery, setSearchQuery] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -54,7 +57,7 @@ export default function ContactsPage() {
     return clients.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
+        (c.email ?? "").toLowerCase().includes(q) ||
         (c.phone ?? "").toLowerCase().includes(q) ||
         (c.company ?? "").toLowerCase().includes(q)
     )
@@ -120,8 +123,8 @@ export default function ContactsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Contacts</h1>
-          <p className="text-muted-foreground">Manage all your contacts across different businesses</p>
+          <h1 className="text-3xl font-bold tracking-tight">People</h1>
+          <p className="text-muted-foreground">Everyone you work with, on both sides</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
@@ -169,11 +172,13 @@ export default function ContactsPage() {
                 <li key={c.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-medium">{c.name}</p>
+                      <Link href={`/contacts/${c.id}`} className="truncate text-sm font-medium hover:underline">
+                        {c.name}
+                      </Link>
                       <TwentyBadge twentyId={c.twentyId} />
                     </div>
                     <p className="truncate text-xs text-muted-foreground">
-                      {[c.email, c.phone, c.company].filter(Boolean).join(" · ")}
+                      {[c.email, c.phone, (c.businessId && getBusiness(c.businessId)?.name) || c.company].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">

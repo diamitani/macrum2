@@ -14,6 +14,8 @@ export interface Project {
   description: string
   businessId: string
   clientId?: string
+  /** Link to the code repository, if there is one. */
+  repoUrl?: string
   status: "planning" | "in-progress" | "in-review" | "completed"
   priority: "low" | "medium" | "high"
   progress: number

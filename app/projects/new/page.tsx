@@ -17,7 +17,8 @@ import { format } from "date-fns"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useBusinesses } from "@/context/business-context"
-import { useProjects } from "@/context/project-context"
+import { CompanySelect } from "@/components/company-select"
+import { useProjects, type Project } from "@/context/project-context"
 import { validateProject, type ProjectValidationError } from "@/lib/project-validations"
 
 export default function NewProjectPage() {
@@ -32,12 +33,18 @@ export default function NewProjectPage() {
   const { businesses, getBusiness } = useBusinesses()
   const { addProject } = useProjects()
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string
+    description: string
+    businessId: string
+    status: Project["status"]
+    priority: Project["priority"]
+  }>({
     name: "",
     description: "",
     businessId: businessId || "",
-    status: "planning" as const,
-    priority: "medium" as const,
+    status: "planning",
+    priority: "medium",
   })
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -102,7 +109,7 @@ export default function NewProjectPage() {
       if (!business) {
         toast({
           title: "Error",
-          description: "Selected business not found. Please select a valid business.",
+          description: "That company was not found. Please pick another.",
           variant: "destructive",
         })
         setIsLoading(false)
@@ -156,7 +163,7 @@ export default function NewProjectPage() {
         <Link href={businessId ? `/businesses/${businessId}` : "/projects"}>
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
-            {businessId ? "Back to Business" : "Back to Projects"}
+            {businessId ? "Back to company" : "Back to Projects"}
           </Button>
         </Link>
       </div>
@@ -165,7 +172,7 @@ export default function NewProjectPage() {
         <CardHeader>
           <CardTitle>Create New Project</CardTitle>
           <CardDescription>
-            Add a new project to your ModularCRM
+            Add a new project 
             {selectedBusiness && (
               <span className="block mt-1 text-sm">
                 for <span className="font-medium">{selectedBusiness.name}</span>
@@ -210,33 +217,21 @@ export default function NewProjectPage() {
 
             <div className="space-y-2">
               <Label htmlFor="business" className="required">
-                Business
+                Company
               </Label>
-              <Select value={formData.businessId} onValueChange={(value) => handleSelectChange("businessId", value)}>
-                <SelectTrigger className={getErrorMessage("businessId") ? "border-destructive" : ""}>
-                  <SelectValue placeholder="Select a business" />
-                </SelectTrigger>
-                <SelectContent>
-                  {businesses.length > 0 ? (
-                    businesses.map((business) => (
-                      <SelectItem key={business.id} value={business.id}>
-                        {business.name}
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem value="none" disabled>
-                      No businesses available
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
+              <CompanySelect
+                id="business"
+                className={getErrorMessage("businessId") ? "border-destructive" : ""}
+                value={formData.businessId}
+                onValueChange={(value) => handleSelectChange("businessId", value)}
+              />
               {getErrorMessage("businessId") && (
                 <p className="text-sm text-destructive">{getErrorMessage("businessId")}</p>
               )}
               {businesses.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                   <Link href="/businesses/new" className="text-primary hover:underline">
-                    Create a business first
+                    Add a company first
                   </Link>{" "}
                   to add projects to it.
                 </p>

@@ -1,23 +1,34 @@
 "use client"
 
+import { Suspense } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { BusinessForm } from "@/components/business-form"
 import { ArrowLeft } from "lucide-react"
+import { SIDES, parseSide } from "@/lib/sides"
 
-export default function NewBusinessPage() {
+function NewCompany() {
+  const side = parseSide(useSearchParams().get("side"))
   return (
     <div className="max-w-2xl mx-auto py-6">
       <div className="mb-6">
-        <Link href="/businesses">
-          <Button variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm">
+          <Link href={SIDES[side].listHref}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Businesses
-          </Button>
-        </Link>
+            Back to {SIDES[side].label}
+          </Link>
+        </Button>
       </div>
-
-      <BusinessForm />
+      <BusinessForm side={side} />
     </div>
+  )
+}
+
+export default function NewBusinessPage() {
+  return (
+    <Suspense>
+      <NewCompany />
+    </Suspense>
   )
 }

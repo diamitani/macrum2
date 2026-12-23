@@ -22,15 +22,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { MoreHorizontal, Pencil, Eye, Trash, Loader2 } from "lucide-react"
-
-interface Project {
-  id: string
-  name: string
-  businessId: string
-  status: string
-  progress: number
-  dueDate: string
-}
+import { ProjectEditDialog } from "@/components/project-edit-dialog"
+import type { Project } from "@/context/project-context"
 
 interface ProjectActionsProps {
   project: Project
@@ -39,6 +32,7 @@ interface ProjectActionsProps {
 
 export function ProjectActions({ project, onDelete }: ProjectActionsProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleDelete = async () => {
@@ -70,16 +64,14 @@ export function ProjectActions({ project, onDelete }: ProjectActionsProps) {
               View details
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href={`/projects/${project.id}/edit`}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Edit project
-            </Link>
+          <DropdownMenuItem onClick={() => setIsEditOpen(true)}>
+            <Pencil className="mr-2 h-4 w-4" />
+            Edit or move
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href={`/businesses/${project.businessId}`}>
               <Eye className="mr-2 h-4 w-4" />
-              View business
+              View company
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -95,6 +87,8 @@ export function ProjectActions({ project, onDelete }: ProjectActionsProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <ProjectEditDialog project={project} open={isEditOpen} onOpenChange={setIsEditOpen} />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>

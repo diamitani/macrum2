@@ -17,10 +17,11 @@ import { useBusinesses } from "@/context/business-context"
 
 interface ClientFormProps {
   clientId?: string
+  defaultBusinessId?: string
   onCancel?: () => void
 }
 
-export function ClientForm({ clientId, onCancel }: ClientFormProps) {
+export function ClientForm({ clientId, defaultBusinessId = "", onCancel }: ClientFormProps) {
   const router = useRouter()
   const { getClientById, addClient, updateClient } = useClientContext()
   const { businesses } = useBusinesses()
@@ -31,7 +32,7 @@ export function ClientForm({ clientId, onCancel }: ClientFormProps) {
     email: "",
     phone: "",
     address: "",
-    businessId: "",
+    businessId: defaultBusinessId,
   })
 
   // If editing, load the client data
@@ -72,7 +73,7 @@ export function ClientForm({ clientId, onCancel }: ClientFormProps) {
     if (!formData.name.trim()) {
       toast({
         title: "Validation Error",
-        description: "Client name is required.",
+        description: "Name is required.",
         variant: "destructive",
       })
       setIsSubmitting(false)
@@ -83,17 +84,17 @@ export function ClientForm({ clientId, onCancel }: ClientFormProps) {
       if (clientId) {
         // Update existing client
         updateClient(clientId, formData)
-        router.push(`/clients/${clientId}`)
+        router.push(`/contacts/${clientId}`)
       } else {
         // Create new client
         const newClient = addClient(formData)
-        router.push(`/clients/${newClient.id}`)
+        router.push(`/contacts/${newClient.id}`)
       }
     } catch (error) {
       console.error("Error saving client:", error)
       toast({
         title: "Error",
-        description: "Failed to save client. Please try again.",
+        description: "Failed to save. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -104,21 +105,21 @@ export function ClientForm({ clientId, onCancel }: ClientFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{clientId ? "Edit Client" : "Create New Client"}</CardTitle>
+        <CardTitle>{clientId ? "Edit person" : "Add person"}</CardTitle>
         <CardDescription>
-          {clientId ? "Update client details" : "Add a new client to your ModularCRM"}
+          {clientId ? "Update their details" : "Add someone you work with"}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name" className="required">
-              Client Name
+              Name
             </Label>
             <Input
               id="name"
               name="name"
-              placeholder="Enter client name"
+              placeholder="Enter their name"
               value={formData.name}
               onChange={handleChange}
               required
@@ -126,10 +127,10 @@ export function ClientForm({ clientId, onCancel }: ClientFormProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="businessId">Business</Label>
+            <Label htmlFor="businessId">Company</Label>
             <Select value={formData.businessId} onValueChange={(value) => handleSelectChange("businessId", value)}>
               <SelectTrigger>
-                <SelectValue placeholder="Select business (optional)" />
+                <SelectValue placeholder="Select company (optional)" />
               </SelectTrigger>
               <SelectContent>
                 {businesses.map((business) => (
@@ -180,7 +181,7 @@ export function ClientForm({ clientId, onCancel }: ClientFormProps) {
           <Button
             variant="outline"
             type="button"
-            onClick={onCancel || (() => router.push("/clients"))}
+            onClick={onCancel || (() => router.push("/contacts"))}
             disabled={isSubmitting}
           >
             Cancel
@@ -192,9 +193,9 @@ export function ClientForm({ clientId, onCancel }: ClientFormProps) {
                 {clientId ? "Updating..." : "Creating..."}
               </>
             ) : clientId ? (
-              "Update Client"
+              "Save changes"
             ) : (
-              "Create Client"
+              "Add person"
             )}
           </Button>
         </CardFooter>

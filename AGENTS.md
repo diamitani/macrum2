@@ -41,6 +41,15 @@ Known keys (all `macrum_` prefixed, all lowercase snake):
 `macrum_auth`, `macrum_user`, `macrum_businesses`, `macrum_projects`,
 `macrum_clients`, `macrum_tasks`, `macrum_deals`, `macrum_notes`.
 
+## Two sides: Portfolio and Clients
+- Both are `Business` records. `side` ("portfolio" | "client", missing = portfolio)
+  picks the section; `group` is a free-text heading. All side logic is in `lib/sides.ts`.
+- Lists: `/portfolio`, `/clients` (+ `/projects` under each), both rendered by
+  `components/company-section.tsx`. Detail pages are shared: `/businesses/[id]`.
+- `macrum_clients` holds PEOPLE, shown at `/contacts`. It is not the Clients section.
+- This repo is public. Never commit client names or records; load them through
+  Settings, Import backup.
+
 ## Secrets
 - ALL Twenty/AI keys are SERVER-SIDE ONLY. Never use a `NEXT_PUBLIC_` prefix
   for a secret; only server code (`app/api/*`, server actions) may read them.

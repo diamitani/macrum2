@@ -13,9 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/components/ui/use-toast"
 import { Loader2 } from "lucide-react"
 import { useBusinesses } from "@/context/business-context"
+import { SIDES, SIDE_KEYS, parseSide, sideOf, type CompanyStatus, type Side } from "@/lib/sides"
 import { validateBusiness, type ValidationError } from "@/lib/validations"
 
 interface BusinessFormProps {
+  side?: Side
   businessId?: string
   onCancel?: () => void
 }
@@ -33,14 +35,16 @@ const INDUSTRIES = [
   "Other",
 ]
 
-export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
+export function BusinessForm({ businessId, side = "portfolio", onCancel }: BusinessFormProps) {
   const router = useRouter()
-  const { getBusiness, addBusiness, updateBusiness } = useBusinesses()
+  const { businesses, getBusiness, addBusiness, updateBusiness } = useBusinesses()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<ValidationError[]>([])
 
   const [formData, setFormData] = useState({
     name: "",
+    side,
+    group: "",
     description: "",
     industry: "",
     website: "",
@@ -57,6 +61,8 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
       if (business) {
         setFormData({
           name: business.name,
+          side: sideOf(business),
+          group: business.group || "",
           description: business.description,
           industry: business.industry || "",
           website: business.website || "",
@@ -107,7 +113,7 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
         // Update existing business
         updateBusiness(businessId, formData)
         toast({
-          title: "Business updated",
+          title: "Saved",
           description: `${formData.name} has been updated successfully.`,
         })
         router.push(`/businesses/${businessId}`)
@@ -115,7 +121,7 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
         // Create new business
         const newBusiness = addBusiness(formData)
         toast({
-          title: "Business created",
+          title: "Added",
           description: `${formData.name} has been created successfully.`,
         })
         router.push(`/businesses/${newBusiness.id}`)
@@ -124,7 +130,7 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
       console.error("Error saving business:", error)
       toast({
         title: "Error",
-        description: "Failed to save business. Please try again.",
+        description: "Failed to save. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -137,29 +143,94 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
     return error ? error.message : null
   }
 
+  const sideInfo = SIDES[formData.side]
+  const existingGroups = [
+    ...new Set(
+      businesses
+        .filter((b) => sideOf(b) === formData.side)
+        .map((b) => b.group?.trim())
+        .filter((g): g is string => Boolean(g)),
+    ),
+  ].sort()
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{businessId ? "Edit Business" : "Create New Business"}</CardTitle>
+        <CardTitle>{businessId ? `Edit ${formData.name || sideInfo.singular}` : `Add ${sideInfo.singular}`}</CardTitle>
         <CardDescription>
-          {businessId ? "Update your business details" : "Add a new business to your ModularCRM"}
+          {sideInfo.description}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name" className="required">
-              Business Name
+              Name
             </Label>
             <Input
               id="name"
               name="name"
-              placeholder="Enter business name"
+              placeholder="Enter name"
               value={formData.name}
               onChange={handleChange}
               className={getErrorMessage("name") ? "border-destructive" : ""}
             />
             {getErrorMessage("name") && <p className="text-sm text-destructive">{getErrorMessage("name")}</p>}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="side">Section</Label>
+              <Select
+                value={formData.side}
+                onValueChange={(value) => setFormData((prev) => ({ ...prev, side: parseSide(value) }))}
+              >
+                <SelectTrigger id="side">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SIDE_KEYS.map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {SIDES[key].label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="status">Status</Label>
+              <Select
+                value={formData.status}
+                onValueChange={(value) => setFormData((prev) => ({ ...prev, status: value as CompanyStatus }))}
+              >
+                <SelectTrigger id="status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(sideInfo.statuses) as CompanyStatus[]).map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {sideInfo.statuses[status]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="group">Group</Label>
+              <Input
+                id="group"
+                name="group"
+                list="company-groups"
+                placeholder={sideInfo.groupHint}
+                value={formData.group}
+                onChange={handleChange}
+              />
+              <datalist id="company-groups">
+                {existingGroups.map((group) => (
+                  <option key={group} value={group} />
+                ))}
+              </datalist>
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -183,7 +254,7 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
             <Textarea
               id="description"
               name="description"
-              placeholder="Enter business description"
+              placeholder="What is it, in one or two sentences?"
               value={formData.description}
               onChange={handleChange}
               rows={4}
@@ -253,7 +324,7 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
           <Button
             variant="outline"
             type="button"
-            onClick={onCancel || (() => router.push("/businesses"))}
+            onClick={onCancel || (() => router.push(sideInfo.listHref))}
             disabled={isSubmitting}
           >
             Cancel
@@ -265,9 +336,9 @@ export function BusinessForm({ businessId, onCancel }: BusinessFormProps) {
                 {businessId ? "Updating..." : "Creating..."}
               </>
             ) : businessId ? (
-              "Update Business"
+              "Save changes"
             ) : (
-              "Create Business"
+              `Add ${sideInfo.singular}`
             )}
           </Button>
         </CardFooter>

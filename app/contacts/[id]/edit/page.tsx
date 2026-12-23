@@ -13,10 +13,10 @@ export default function EditClientPage() {
   return (
     <div className="max-w-2xl mx-auto py-6">
       <div className="mb-6">
-        <Link href={`/clients/${clientId}`}>
+        <Link href={`/contacts/${clientId}`}>
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Client
+            Back to Person
           </Button>
         </Link>
       </div>

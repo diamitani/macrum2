@@ -13,7 +13,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useToast } from "@/components/ui/use-toast"
-import { deleteProjectAndRedirect } from "@/app/actions/project-actions"
+import { useRouter } from "next/navigation"
+import { useProjects } from "@/context/project-context"
 import { Trash, Loader2 } from "lucide-react"
 
 interface DeleteProjectButtonProps {
@@ -32,11 +33,14 @@ export function DeleteProjectButton({
   const [open, setOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const { toast } = useToast()
+  const { deleteProject } = useProjects()
+  const router = useRouter()
 
   const handleDelete = async () => {
     setIsDeleting(true)
     try {
-      await deleteProjectAndRedirect(projectId, `/businesses/${businessId}`)
+      if (!deleteProject(projectId)) throw new Error("Project not found")
+      router.push(businessId ? `/businesses/${businessId}` : "/projects")
       toast({
         title: "Project deleted",
         description: "The project has been deleted successfully",
