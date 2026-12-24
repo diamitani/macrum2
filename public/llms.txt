@@ -1,0 +1,7 @@
+# Macrum
+
+> Organize projects across businesses, freelance clients, and ventures in a shared portfolio view.
+
+## Start here
+
+- [Macrum home](https://macrum.vercel.app/)
