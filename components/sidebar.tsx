@@ -1,12 +1,14 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { SIDES } from "@/lib/sides"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import type { CommandMode } from "@/components/command-menu"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   Briefcase,
   Building2,
@@ -22,6 +24,8 @@ import {
   Home,
   BookOpen,
   LogOut,
+  Plus,
+  Search,
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react"
@@ -81,11 +85,23 @@ interface SidebarProps {
   onToggleCollapse?: () => void
   /** Called when a nav link is pressed (used to close the mobile drawer). */
   onNavigate?: () => void
+  /** Opens search or quick add. Without it, those buttons are hidden. */
+  onCommand?: (mode: CommandMode) => void
 }
 
-export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate }: SidebarProps) {
+export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCommand }: SidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
+
+  const [user, setUser] = useState<{ name?: string; email?: string }>({})
+
+  useEffect(() => {
+    try {
+      setUser(JSON.parse(localStorage.getItem("macrum_user") || "{}") ?? {})
+    } catch {
+      // unreadable — show no name
+    }
+  }, [])
 
   const handleSignOut = () => {
     try {
@@ -138,6 +154,30 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate }: Sid
           </Button>
         </div>
       )}
+      {onCommand && (
+        <div className={cn("flex gap-2 pb-1", collapsed ? "flex-col items-center px-2" : "px-4")}>
+          <Button
+            variant="outline"
+            size={collapsed ? "icon" : "sm"}
+            className={cn(!collapsed && "flex-1 justify-start text-muted-foreground")}
+            onClick={() => onCommand("search")}
+            aria-label="Search"
+            title="Search (Ctrl or Cmd + K)"
+          >
+            <Search className={cn("h-4 w-4", !collapsed && "mr-2")} />
+            {!collapsed && "Search"}
+          </Button>
+          <Button
+            size={collapsed ? "icon" : "sm"}
+            onClick={() => onCommand("task")}
+            aria-label="Add task"
+            title="Add task"
+          >
+            <Plus className={cn("h-4 w-4", !collapsed && "mr-1")} />
+            {!collapsed && "Task"}
+          </Button>
+        </div>
+      )}
       <ScrollArea className="flex-1 px-3">
         <nav className="space-y-5 py-4">
           {sections.map((section) => (
@@ -186,13 +226,12 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate }: Sid
       <div className={cn("mt-auto space-y-3 border-t", collapsed ? "p-2" : "p-4")}>
         <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
           <Avatar className="h-8 w-8 shrink-0">
-            <AvatarImage src="/placeholder-user.jpg" alt="User" />
-            <AvatarFallback>JD</AvatarFallback>
+            <AvatarFallback>{(user.name || user.email || "M").charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">John Doe</p>
-              <p className="truncate text-xs text-muted-foreground">john@example.com</p>
+              <p className="truncate text-sm font-medium">{user.name || "Signed in"}</p>
+              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
             </div>
           )}
         </div>

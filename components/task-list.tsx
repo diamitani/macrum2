@@ -4,7 +4,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { PlusCircle } from "lucide-react"
-import { TaskItem } from "@/components/task-item"
+import { TaskGroups } from "@/components/task-groups"
 import { TaskCreateDialog } from "@/components/task-create-dialog"
 import { useTasks } from "@/context/task-context"
 import { useProjects } from "@/context/project-context"
@@ -62,9 +62,7 @@ export function TaskList({ projectId }: TaskListProps) {
         </Button>
       </div>
 
-      {tasks.map((task) => (
-        <TaskItem key={task.id} task={task} showProject={false} />
-      ))}
+      <TaskGroups tasks={tasks} showProject={false} />
 
       <TaskCreateDialog
         open={isCreateDialogOpen}

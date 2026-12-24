@@ -20,7 +20,9 @@ import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { format } from "date-fns"
 import { CalendarIcon, Loader2 } from "lucide-react"
-import { useTasks } from "@/context/task-context"
+import { REPEAT_LABELS, type Repeat } from "@/lib/tasks"
+import { parseDate } from "@/lib/sides"
+import { useTasks, type Task } from "@/context/task-context"
 import { useProjects } from "@/context/project-context"
 
 interface TaskCreateDialogProps {
@@ -28,32 +30,35 @@ interface TaskCreateDialogProps {
   onOpenChange: (open: boolean) => void
   defaultDate?: Date
   defaultProjectId?: string
+  /** Edit this task instead of creating one. */
+  task?: Task
 }
 
-export function TaskCreateDialog({
-  open,
-  onOpenChange,
-  defaultDate = new Date(),
-  defaultProjectId,
-}: TaskCreateDialogProps) {
-  const [date, setDate] = useState<Date | undefined>(defaultDate)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const { addTask } = useTasks()
-  const { projects } = useProjects()
-
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    priority: "medium" as "low" | "medium" | "high",
-    status: "todo" as "todo" | "in-progress" | "in-review" | "completed",
-    projectId: defaultProjectId || "",
+export function TaskCreateDialog({ open, onOpenChange, defaultDate, defaultProjectId, task }: TaskCreateDialogProps) {
+  const initialForm = () => ({
+    title: task?.title ?? "",
+    description: task?.description ?? "",
+    priority: task?.priority ?? "medium",
+    status: task?.status ?? "todo",
+    projectId: task?.projectId ?? defaultProjectId ?? "",
+    repeat: task?.repeat ?? "never",
   })
+  const initialDate = () => (task ? (parseDate(task.dueDate) ?? undefined) : (defaultDate ?? new Date()))
 
+  const [date, setDate] = useState<Date | undefined>(initialDate)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { addTask, updateTask } = useTasks()
+  const { projects } = useProjects()
+  const [formData, setFormData] = useState(initialForm)
+
+  // Start fresh each time the dialog opens.
   useEffect(() => {
-    if (defaultProjectId) {
-      setFormData(prev => ({ ...prev, projectId: defaultProjectId }))
+    if (open) {
+      setFormData(initialForm())
+      setDate(initialDate())
     }
-  }, [defaultProjectId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({
@@ -76,27 +81,20 @@ export function TaskCreateDialog({
     setIsSubmitting(true)
 
     try {
-      await addTask({
-        title: formData.title,
+      const values = {
+        title: formData.title.trim(),
         description: formData.description,
-        priority: formData.priority,
-        status: formData.status,
+        priority: formData.priority as Task["priority"],
+        status: formData.status as Task["status"],
         projectId: formData.projectId,
         dueDate: date?.toISOString(),
-      })
-
-      // Reset form
-      setFormData({
-        title: "",
-        description: "",
-        priority: "medium",
-        status: "todo",
-        projectId: defaultProjectId || "",
-      })
-      setDate(new Date())
+        repeat: formData.repeat === "never" ? undefined : (formData.repeat as Repeat),
+      }
+      if (task) await updateTask(task.id, values)
+      else await addTask(values)
       onOpenChange(false)
     } catch (error) {
-      console.error("Error creating task:", error)
+      console.error("Error saving task:", error)
     } finally {
       setIsSubmitting(false)
     }
@@ -107,8 +105,8 @@ export function TaskCreateDialog({
       <DialogContent className="sm:max-w-[500px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Create New Task</DialogTitle>
-            <DialogDescription>Add a new task to your project.</DialogDescription>
+            <DialogTitle>{task ? "Edit task" : "Create New Task"}</DialogTitle>
+            <DialogDescription>{task ? "Change anything about this task." : "Add a new task to your project."}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
@@ -190,16 +188,32 @@ export function TaskCreateDialog({
                 </Select>
               </div>
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="task-repeat">Repeats</Label>
+              <Select value={formData.repeat} onValueChange={(value) => handleChange("repeat", value)}>
+                <SelectTrigger id="task-repeat">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="never">Never</SelectItem>
+                  {Object.entries(REPEAT_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button type="submit" disabled={isSubmitting || !formData.title.trim() || !formData.projectId}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating...
+                  Saving...
                 </>
               ) : (
-                "Create Task"
+                task ? "Save changes" : "Create Task"
               )}
             </Button>
           </DialogFooter>

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Business } from "@/context/business-context"
 import type { Project } from "@/context/project-context"
+import { currentHealth } from "@/lib/health"
 import { SIDES, isOverdue, sideOf } from "@/lib/sides"
 import { cn } from "@/lib/utils"
 
@@ -38,6 +39,7 @@ export function CompanyCard({ company, projects, onMoveSide, onDelete }: Company
   const otherSide = side === "portfolio" ? "client" : "portfolio"
   const open = projects.filter((p) => p.status !== "completed")
   const overdue = open.filter(isOverdue).length
+  const atRisk = open.filter((p) => ["at-risk", "off-track"].includes(currentHealth(p) ?? "")).length
   // Open work first, most recently touched at the top.
   const ordered = [...projects].sort(
     (a, b) =>
@@ -58,6 +60,7 @@ export function CompanyCard({ company, projects, onMoveSide, onDelete }: Company
               {SIDES[side].statuses[company.status]}
             </Badge>
             <span>{open.length} open</span>
+            {atRisk > 0 && <span className="font-medium text-amber-700 dark:text-amber-400">{atRisk} at risk</span>}
             {overdue > 0 && <span className="font-medium text-destructive">{overdue} overdue</span>}
           </div>
         </div>

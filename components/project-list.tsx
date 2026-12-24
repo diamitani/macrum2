@@ -11,6 +11,8 @@ import { useProjects, type Project } from "@/context/project-context"
 import { useBusinesses } from "@/context/business-context"
 import { useTasks } from "@/context/task-context"
 import { isOverdue, parseDate, projectProgress } from "@/lib/sides"
+import { HealthBadge } from "@/components/health-badge"
+import { currentHealth } from "@/lib/health"
 import { Skeleton } from "@/components/ui/skeleton"
 
 interface ProjectListProps {
@@ -98,7 +100,8 @@ export function ProjectList({ businessId, clientId, projects: given }: ProjectLi
                   <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{project.description}</p>
                 </div>
                 <div className="flex flex-col justify-center">
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <HealthBadge health={currentHealth(project)} />
                     <Badge
                       variant={
                         project.status === "in-progress"

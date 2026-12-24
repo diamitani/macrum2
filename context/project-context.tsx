@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
 import { toast } from "@/components/ui/use-toast"
+import type { ProjectUpdate } from "@/lib/health"
 
 // Generate a simple ID function to avoid external dependencies
 function generateId(): string {
@@ -16,6 +17,8 @@ export interface Project {
   clientId?: string
   /** Link to the code repository, if there is one. */
   repoUrl?: string
+  /** Status updates, newest first. */
+  updates?: ProjectUpdate[]
   status: "planning" | "in-progress" | "in-review" | "completed"
   priority: "low" | "medium" | "high"
   progress: number

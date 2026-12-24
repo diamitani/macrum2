@@ -47,6 +47,9 @@ Known keys (all `macrum_` prefixed, all lowercase snake):
 - Lists: `/portfolio`, `/clients` (+ `/projects` under each), both rendered by
   `components/company-section.tsx`. Detail pages are shared: `/businesses/[id]`.
 - `macrum_clients` holds PEOPLE, shown at `/contacts`. It is not the Clients section.
+- Project health (`lib/health.ts`): updates live on the project as `updates`, newest first.
+- Tasks: due-date sections and repeats in `lib/tasks.ts`, one-line entry in `lib/quick-add.ts`.
+- The app is light by default (`app/providers.tsx`).
 - This repo is public. Never commit client names or records; load them through
   Settings, Import backup.
 

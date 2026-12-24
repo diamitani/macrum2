@@ -6,7 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { DashboardHeader } from "@/components/dashboard-header"
-import { AlertCircle, Plus } from "lucide-react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { HealthBadge } from "@/components/health-badge"
+import { currentHealth, needsAttention } from "@/lib/health"
+import { byDueThenPriority, dueBucket } from "@/lib/tasks"
+import { Plus } from "lucide-react"
 import Link from "next/link"
 import {
   SIDES,
@@ -22,12 +26,11 @@ import { useBusinesses, type Business } from "@/context/business-context"
 import { useProjects, type Project } from "@/context/project-context"
 import { useTasks } from "@/context/task-context"
 import { DailyBriefing } from "@/components/ai/daily-briefing"
-import { formatDistanceToNow } from "date-fns"
 
 export default function DashboardPage() {
   const { businesses, isLoading: businessesLoading } = useBusinesses()
   const { projects, isLoading: projectsLoading } = useProjects()
-  const { tasks, isLoading: tasksLoading } = useTasks()
+  const { tasks, updateTask, isLoading: tasksLoading } = useTasks()
   const [mounted, setMounted] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const router = useRouter()
@@ -82,8 +85,8 @@ export default function DashboardPage() {
     overdueCount: overdueTasks.length,
   }
 
-  // Get overdue projects
-  const overdueProjects = projects.filter(isOverdue)
+  const dueNow = tasks.filter((t) => ["overdue", "today"].includes(dueBucket(t))).sort(byDueThenPriority)
+  const attention = projects.filter(needsAttention)
 
   return (
     <div className="space-y-6">
@@ -95,44 +98,88 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <DailyBriefing input={{ overdue: overdueTasks, dueToday: dueTodayTasks, pipeline }} />
-
-      {/* Overdue Projects Alert */}
-      {overdueProjects.length > 0 && (
-        <Card className="border-destructive">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-destructive flex items-center gap-2">
-              <AlertCircle className="h-5 w-5" />
-              Overdue Projects
-            </CardTitle>
-            <CardDescription>
-              {overdueProjects.length} project{overdueProjects.length > 1 ? "s" : ""} past due date
-            </CardDescription>
+            <CardTitle>To do today</CardTitle>
+            <CardDescription>Late tasks first, then what is due today</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
-              {overdueProjects.slice(0, 3).map((project) => (
-                <div key={project.id} className="flex items-center justify-between">
-                  <Link href={`/projects/${project.id}`} className="font-medium hover:underline">
-                    {project.name}
-                  </Link>
-                  <span className="text-sm text-destructive">
-                    Due {formatDistanceToNow(new Date(project.dueDate), { addSuffix: true })}
-                  </span>
-                </div>
-              ))}
-              {overdueProjects.length > 3 && (
-                <p className="text-sm text-muted-foreground">And {overdueProjects.length - 3} more...</p>
-              )}
-            </div>
+            {dueNow.length > 0 ? (
+              <ul className="divide-y">
+                {dueNow.slice(0, TOP_ROWS).map((task) => (
+                  <li key={task.id} className="flex items-center gap-3 py-2">
+                    <Checkbox
+                      checked={false}
+                      onCheckedChange={() => updateTask(task.id, { status: "completed" })}
+                      aria-label={`Done: ${task.title}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{task.title}</p>
+                      <Link
+                        href={`/projects/${task.projectId}`}
+                        className="text-xs text-muted-foreground hover:underline"
+                      >
+                        {projects.find((p) => p.id === task.projectId)?.name}
+                      </Link>
+                    </div>
+                    {dueBucket(task) === "overdue" && <span className="text-sm text-destructive">Late</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-4 text-sm text-muted-foreground">Nothing due today.</p>
+            )}
+            <Button asChild variant="link" className="mt-2 h-auto p-0">
+              <Link href="/tasks">All tasks{dueNow.length > TOP_ROWS && ` (${dueNow.length - TOP_ROWS} more due)`}</Link>
+            </Button>
           </CardContent>
         </Card>
-      )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Projects that need attention</CardTitle>
+            <CardDescription>At risk, off track, or past the due date</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {attention.length > 0 ? (
+              <ul className="divide-y">
+                {attention.slice(0, TOP_ROWS).map((project) => (
+                  <li key={project.id} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <Link href={`/projects/${project.id}`} className="font-medium hover:underline">
+                        {project.name}
+                      </Link>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {project.updates?.[0]?.note || businesses.find((b) => b.id === project.businessId)?.name}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {isOverdue(project) && <span className="text-sm text-destructive">Late</span>}
+                      <HealthBadge health={currentHealth(project)} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-4 text-sm text-muted-foreground">
+                Nothing flagged. Post an update on a project to track how it is going.
+              </p>
+            )}
+            {attention.length > TOP_ROWS && (
+              <p className="mt-2 text-sm text-muted-foreground">And {attention.length - TOP_ROWS} more</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <DailyBriefing input={{ overdue: overdueTasks, dueToday: dueTodayTasks, pipeline }} />
     </div>
   )
 }
 
 const TOP_COMPANIES = 6
+const TOP_ROWS = 6
 
 /** One half of the dashboard. Both halves show the same things. */
 function SidePanel({ side, businesses, projects }: { side: Side; businesses: Business[]; projects: Project[] }) {
@@ -151,9 +198,9 @@ function SidePanel({ side, businesses, projects }: { side: Side; businesses: Bus
   const statuses = Object.keys(info.statuses) as CompanyStatus[]
 
   return (
-    <Card className="flex flex-col">
+    <Card className="flex min-w-0 flex-col">
       <CardHeader>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
             <span className={cn("h-3 w-3 rounded-full", info.accent)} />
             {info.label}
