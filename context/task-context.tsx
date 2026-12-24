@@ -3,6 +3,7 @@
 import type React from "react"
 import { createContext, useContext, useState, useEffect, useCallback } from "react"
 import { generateId } from "@/lib/utils"
+import { nextDueDate, type Repeat } from "@/lib/tasks"
 import { toast } from "@/components/ui/use-toast" // Assuming useToast is available
 
 export interface Task {
@@ -19,7 +20,10 @@ export interface Task {
   assignedTo?: string[] // User IDs
   tags?: string[]
   dependsOn?: string[] // Array of task IDs this task depends on
-  // Add any other relevant fields
+  /** Finishing the task creates the next one. */
+  repeat?: Repeat
+  /** The task created when this repeating one was finished. */
+  nextTaskId?: string
 }
 
 interface TaskContextType {
@@ -95,31 +99,58 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return newTask
   }, [])
 
-  const updateTask = useCallback(async (taskId: string, updates: Partial<Task>): Promise<Task | null> => {
-    let updatedTask: Task | null = null
-    setTasks((prevTasks) =>
-      prevTasks.map((task) => {
-        if (task.id === taskId) {
-          const updated: Task = {
-            ...task,
-            ...updates,
-            dependsOn: updates.dependsOn?.filter((depId) => depId !== undefined && depId !== null) || task.dependsOn, // Ensure valid IDs
-            updatedAt: new Date().toISOString(),
-          }
-          updatedTask = updated
-          return updated
+  const updateTask = useCallback(
+    async (taskId: string, updates: Partial<Task>): Promise<Task | null> => {
+      const existing = tasks.find((task) => task.id === taskId)
+      if (!existing) {
+        toast({ title: "Error", description: "Task not found for update.", variant: "destructive" })
+        return null
+      }
+      const now = new Date().toISOString()
+      const updated: Task = {
+        ...existing,
+        ...updates,
+        dependsOn: updates.dependsOn?.filter((depId) => depId !== undefined && depId !== null) || existing.dependsOn, // Ensure valid IDs
+        updatedAt: now,
+      }
+
+      const finished = updated.status === "completed" && existing.status !== "completed"
+      const reopened = updated.status !== "completed" && existing.status === "completed"
+
+      // Finishing a repeating task creates the next one.
+      let next: Task | null = null
+      if (finished && updated.repeat) {
+        next = {
+          ...updated,
+          id: generateId(),
+          status: "todo",
+          dueDate: nextDueDate(updated.dueDate, updated.repeat),
+          nextTaskId: undefined,
+          createdAt: now,
+          updatedAt: now,
         }
-        return task
-      }),
-    )
-    if (updatedTask) {
-      toast({ title: "Success", description: `Task "${(updatedTask as Task).title}" updated.` })
-      return updatedTask
-    } else {
-      toast({ title: "Error", description: "Task not found for update.", variant: "destructive" })
-      return null
-    }
-  }, [])
+        updated.nextTaskId = next.id
+      }
+      // Reopening it (e.g. ticked by mistake) removes that next one, unless work on it has started.
+      const undoId = reopened ? existing.nextTaskId : undefined
+      if (reopened) updated.nextTaskId = undefined
+
+      setTasks((prevTasks) => {
+        const result = prevTasks
+          .filter((task) => !(undoId && task.id === undoId && task.status === "todo"))
+          .map((task) => (task.id === taskId ? updated : task))
+        return next ? [...result, next] : result
+      })
+      toast({
+        title: "Success",
+        description: next
+          ? `Done. Next "${updated.title}" is due ${new Date(next.dueDate!).toLocaleDateString()}.`
+          : `Task "${updated.title}" updated.`,
+      })
+      return updated
+    },
+    [tasks],
+  )
 
   const deleteTask = useCallback(
     async (taskId: string): Promise<boolean> => {

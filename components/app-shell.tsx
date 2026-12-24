@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
+import { Menu, Plus, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { CommandMenu, type CommandMode } from "@/components/command-menu"
 import { Sidebar } from "@/components/sidebar"
 
 const COLLAPSED_KEY = "macrum_sidebar_collapsed"
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [commandMode, setCommandMode] = useState<CommandMode | null>(null)
 
   useEffect(() => {
     try {
@@ -62,11 +64,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <span className="text-lg font-bold">Macrum</span>
         </div>
+        <Button variant="ghost" size="icon" className="ml-auto" onClick={() => setCommandMode("search")} aria-label="Search">
+          <Search className="h-5 w-5" />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => setCommandMode("task")} aria-label="Add task">
+          <Plus className="h-5 w-5" />
+        </Button>
       </header>
 
       {/* Desktop sidebar */}
       <div className="hidden shrink-0 md:flex">
-        <Sidebar collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
+        <Sidebar collapsed={collapsed} onToggleCollapse={toggleCollapsed} onCommand={setCommandMode} />
       </div>
 
       {/* Mobile drawer */}
@@ -98,6 +106,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
         </div>
       </aside>
+
+      <CommandMenu mode={commandMode} onModeChange={setCommandMode} />
 
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
     </div>

@@ -67,7 +67,10 @@ export function parseDate(value?: string | null): Date | null {
 
 export function isOverdue(project: { status: string; dueDate?: string }): boolean {
   const due = parseDate(project.dueDate)
-  return project.status !== "completed" && due !== null && due < new Date()
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  // Due today is not late yet.
+  return project.status !== "completed" && due !== null && due < today
 }
 
 /** Groups A-Z, with Ungrouped last. */

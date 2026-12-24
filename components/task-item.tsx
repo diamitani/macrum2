@@ -23,7 +23,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { MoreHorizontal, Trash, Loader2, CalendarClock, FolderKanban } from "lucide-react"
+import { TaskCreateDialog } from "@/components/task-create-dialog"
+import { REPEAT_LABELS, dueBucket } from "@/lib/tasks"
+import { MoreHorizontal, Pencil, Repeat, Trash, Loader2, CalendarClock, FolderKanban } from "lucide-react"
 import { useTasks, type Task } from "@/context/task-context"
 import { useProjects } from "@/context/project-context"
 import { format } from "date-fns"
@@ -35,6 +37,7 @@ interface TaskItemProps {
 
 export function TaskItem({ task, showProject = true }: TaskItemProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const { updateTask, deleteTask } = useTasks()
   const { getProject } = useProjects()
@@ -94,11 +97,12 @@ export function TaskItem({ task, showProject = true }: TaskItemProps) {
             <div className="flex items-start space-x-3 flex-1">
               <Checkbox
                 checked={task.status === "completed"}
-                onCheckedChange={handleStatusChange}
+                onCheckedChange={(checked) => handleStatusChange(checked === true)}
+                aria-label={`Done: ${task.title}`}
                 className="mt-1"
               />
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
                   <h3 className={`font-medium ${task.status === "completed" ? "line-through text-muted-foreground" : ""}`}>
                     {task.title}
                   </h3>
@@ -112,11 +116,17 @@ export function TaskItem({ task, showProject = true }: TaskItemProps) {
                 {task.description && (
                   <p className="text-sm text-muted-foreground mb-2">{task.description}</p>
                 )}
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {task.dueDate && (
-                    <div className="flex items-center gap-1">
+                    <div className={`flex items-center gap-1 ${dueBucket(task) === "overdue" ? "font-medium text-destructive" : ""}`}>
                       <CalendarClock className="h-3 w-3" />
                       {format(new Date(task.dueDate), "MMM d, yyyy")}
+                    </div>
+                  )}
+                  {task.repeat && (
+                    <div className="flex items-center gap-1">
+                      <Repeat className="h-3 w-3" />
+                      {REPEAT_LABELS[task.repeat]}
                     </div>
                   )}
                   {showProject && project && (
@@ -133,13 +143,17 @@ export function TaskItem({ task, showProject = true }: TaskItemProps) {
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" aria-label={`Actions for ${task.title}`}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setEditOpen(true)}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setDeleteDialogOpen(true)} className="text-red-600">
                   <Trash className="mr-2 h-4 w-4" />
                   Delete
@@ -149,6 +163,8 @@ export function TaskItem({ task, showProject = true }: TaskItemProps) {
           </div>
         </CardContent>
       </Card>
+
+      <TaskCreateDialog open={editOpen} onOpenChange={setEditOpen} task={task} />
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>

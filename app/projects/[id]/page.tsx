@@ -5,14 +5,18 @@ import Link from "next/link"
 import { notFound, useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { TaskList } from "@/components/task-list"
 import { ExpenseList } from "@/components/expense-list"
 import { AssetManager } from "@/components/asset-manager"
 import { DeleteProjectButton } from "@/components/delete-project-button"
-import { ArrowLeft, CalendarClock, Users, MessageSquare, Pencil, Sparkles } from "lucide-react"
+import { ArrowLeft, CalendarClock, Pencil, Sparkles } from "lucide-react"
+import { HealthBadge } from "@/components/health-badge"
+import { ProjectUpdates } from "@/components/project-updates"
+import { currentHealth } from "@/lib/health"
+import { useClientContext } from "@/context/client-context"
 import { ProjectEditDialog } from "@/components/project-edit-dialog"
 import { SIDES, parseDate, projectProgress, sideOf } from "@/lib/sides"
 import { useProjects, type Project } from "@/context/project-context"
@@ -32,6 +36,7 @@ export default function ProjectPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const { tasks } = useTasks()
+  const { clients } = useClientContext()
 
   // Effect to handle project loading with retry logic
   useEffect(() => {
@@ -72,6 +77,9 @@ export default function ProjectPage() {
   // Get business data if available
   const business = project.businessId ? getBusiness(project.businessId) : null
 
+  const people = business ? clients.filter((person) => person.businessId === business.id) : []
+  const latest = project.updates?.[0]
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -83,7 +91,8 @@ export default function ProjectPage() {
             </Button>
           </Link>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <HealthBadge health={currentHealth(project)} />
           <Badge
             variant={
               project.status === "in-progress"
@@ -118,6 +127,12 @@ export default function ProjectPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
         <p className="mt-2 text-muted-foreground">{project.description}</p>
+        {latest?.note && (
+          <p className="mt-3 max-w-prose whitespace-pre-wrap text-sm">
+            <span className="font-medium">Latest update: </span>
+            {latest.note}
+          </p>
+        )}
         {project.repoUrl && (
           <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm underline">
             Open code repository
@@ -191,10 +206,10 @@ export default function ProjectPage() {
       <Tabs defaultValue="tasks" className="w-full">
         <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="tasks">Tasks</TabsTrigger>
+          <TabsTrigger value="updates">Updates</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
           <TabsTrigger value="files">Files</TabsTrigger>
-          <TabsTrigger value="contacts">Contacts</TabsTrigger>
-          <TabsTrigger value="notes">Notes</TabsTrigger>
+          <TabsTrigger value="people">People</TabsTrigger>
         </TabsList>
         <TabsContent value="tasks" className="mt-6">
           <div className="flex items-center justify-between mb-4">
@@ -204,7 +219,6 @@ export default function ProjectPage() {
                 <Sparkles className="mr-2 h-4 w-4" />
                 Break down into tasks
               </Button>
-              <Button>Add Task</Button>
             </div>
           </div>
           <TaskList projectId={project.id} />
@@ -219,55 +233,36 @@ export default function ProjectPage() {
               .join("; ") || "none"}`}
           />
         </TabsContent>
+        <TabsContent value="updates" className="mt-6">
+          <ProjectUpdates project={project} />
+        </TabsContent>
         <TabsContent value="expenses" className="mt-6">
           <ExpenseList projectId={project.id} />
         </TabsContent>
         <TabsContent value="files" className="mt-6">
           <AssetManager projectId={project.id} />
         </TabsContent>
-        <TabsContent value="contacts" className="mt-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">Contacts</h2>
-            <Button>Add Contact</Button>
+        <TabsContent value="people" className="mt-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold">People{business ? ` at ${business.name}` : ""}</h2>
+            <Button asChild variant="outline">
+              <Link href={business ? `/contacts/new?businessId=${business.id}` : "/contacts/new"}>Add person</Link>
+            </Button>
           </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Project Contacts</CardTitle>
-              <CardDescription>Manage contacts associated with this project</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-center p-8">
-                <div className="text-center">
-                  <Users className="mx-auto h-12 w-12 text-muted-foreground" />
-                  <h3 className="mt-4 text-lg font-medium">No contacts yet</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Add contacts to keep track of clients and team members
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="notes" className="mt-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">Notes</h2>
-            <Button>Add Note</Button>
-          </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Project Notes</CardTitle>
-              <CardDescription>Keep track of important information</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-center p-8">
-                <div className="text-center">
-                  <MessageSquare className="mx-auto h-12 w-12 text-muted-foreground" />
-                  <h3 className="mt-4 text-lg font-medium">No notes yet</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">Add notes to document important information</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          {people.length > 0 ? (
+            <ul className="divide-y rounded-lg border">
+              {people.map((person) => (
+                <li key={person.id} className="p-4">
+                  <Link href={`/contacts/${person.id}`} className="font-medium hover:underline">
+                    {person.name}
+                  </Link>
+                  <p className="text-sm text-muted-foreground">{person.email}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Nobody linked to this company yet.</p>
+          )}
         </TabsContent>
       </Tabs>
     </div>

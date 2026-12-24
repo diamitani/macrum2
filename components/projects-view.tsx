@@ -1,11 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { PlusCircle, Search } from "lucide-react"
+import { Columns3, List, PlusCircle, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { ProjectBoard } from "@/components/project-board"
 import { ProjectList } from "@/components/project-list"
+import { needsAttention } from "@/lib/health"
 import { useProjects, type Project } from "@/context/project-context"
 import { useBusinesses } from "@/context/business-context"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -13,12 +15,26 @@ import { CompanySelect } from "@/components/company-select"
 import { SIDES, sideOf, type Side } from "@/lib/sides"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
+type ViewMode = "list" | "board"
+const VIEW_KEY = "macrum_projects_view"
+
 /** All projects, or only those on one side. */
 export function ProjectsView({ side }: { side?: Side }) {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedBusiness, setSelectedBusiness] = useState<string>("all")
   const [selectedStatus, setSelectedStatus] = useState<string>("all")
   const [selectedPriority, setSelectedPriority] = useState<string>("all")
+
+  const [viewMode, setViewMode] = useState<ViewMode>("list")
+
+  // Remember list or board between visits.
+  useEffect(() => {
+    if (localStorage.getItem(VIEW_KEY) === "board") setViewMode("board")
+  }, [])
+  const changeView = (mode: ViewMode) => {
+    setViewMode(mode)
+    localStorage.setItem(VIEW_KEY, mode)
+  }
 
   const { projects: allProjects, isLoading } = useProjects()
   const { businesses } = useBusinesses()
@@ -61,6 +77,26 @@ export function ProjectsView({ side }: { side?: Side }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-md border p-1" role="group" aria-label="View">
+            <Button
+              variant={viewMode === "list" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => changeView("list")}
+              aria-pressed={viewMode === "list"}
+            >
+              <List className="mr-1 h-4 w-4" />
+              List
+            </Button>
+            <Button
+              variant={viewMode === "board" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => changeView("board")}
+              aria-pressed={viewMode === "board"}
+            >
+              <Columns3 className="mr-1 h-4 w-4" />
+              Board
+            </Button>
+          </div>
           <Link href="/projects/new">
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
@@ -118,8 +154,11 @@ export function ProjectsView({ side }: { side?: Side }) {
       </div>
 
       <Tabs defaultValue="all" className="w-full">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="all">All ({filteredProjects.length})</TabsTrigger>
+          <TabsTrigger value="attention">
+            Needs attention ({filteredProjects.filter(needsAttention).length})
+          </TabsTrigger>
           <TabsTrigger value="active">
             Active ({filteredProjects.filter((p) => p.status !== "completed").length})
           </TabsTrigger>
@@ -129,22 +168,26 @@ export function ProjectsView({ side }: { side?: Side }) {
         </TabsList>
 
         <TabsContent value="all" className="mt-6">
-          <ProjectListWithFilter projects={filteredProjects} />
+          <ProjectListWithFilter view={viewMode} projects={filteredProjects} />
+        </TabsContent>
+
+        <TabsContent value="attention" className="mt-6">
+          <ProjectListWithFilter view={viewMode} projects={filteredProjects.filter(needsAttention)} />
         </TabsContent>
 
         <TabsContent value="active" className="mt-6">
-          <ProjectListWithFilter projects={filteredProjects.filter((p) => p.status !== "completed")} />
+          <ProjectListWithFilter view={viewMode} projects={filteredProjects.filter((p) => p.status !== "completed")} />
         </TabsContent>
 
         <TabsContent value="completed" className="mt-6">
-          <ProjectListWithFilter projects={filteredProjects.filter((p) => p.status === "completed")} />
+          <ProjectListWithFilter view={viewMode} projects={filteredProjects.filter((p) => p.status === "completed")} />
         </TabsContent>
       </Tabs>
     </div>
   )
 }
 
-function ProjectListWithFilter({ projects }: { projects: Project[] }) {
+function ProjectListWithFilter({ projects, view }: { projects: Project[]; view: ViewMode }) {
   if (projects.length === 0) {
     return (
       <div className="flex items-center justify-center p-8 border rounded-lg">
@@ -164,5 +207,5 @@ function ProjectListWithFilter({ projects }: { projects: Project[] }) {
     )
   }
 
-  return <ProjectList projects={projects} />
+  return view === "board" ? <ProjectBoard projects={projects} /> : <ProjectList projects={projects} />
 }

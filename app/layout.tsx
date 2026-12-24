@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
 import { ConditionalLayout } from "@/components/conditional-layout"
-import { Toaster } from "@/components/ui/toaster"
 import { Providers } from "./providers"
 
 const inter = Inter({ subsets: ["latin"] })
@@ -33,7 +32,6 @@ export default function RootLayout({
           <ConditionalLayout>
             {children}
           </ConditionalLayout>
-          <Toaster />
         </Providers>
       </body>
     </html>

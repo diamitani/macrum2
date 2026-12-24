@@ -4,8 +4,8 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { PlusCircle, Search, Filter, List, Columns3 } from "lucide-react"
-import { TaskItem } from "@/components/task-item"
+import { PlusCircle, Search, List, Columns3 } from "lucide-react"
+import { TaskGroups } from "@/components/task-groups"
 import { TaskBoard } from "@/components/task-board"
 import { TaskCreateDialog } from "@/components/task-create-dialog"
 import { useTasks } from "@/context/task-context"
@@ -91,7 +91,7 @@ export default function TasksPage() {
             className="pl-10"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-[130px]">
               <SelectValue placeholder="Status" />
@@ -128,9 +128,6 @@ export default function TasksPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="icon">
-            <Filter className="h-4 w-4" />
-          </Button>
         </div>
       </div>
 
@@ -164,11 +161,7 @@ export default function TasksPage() {
         ) : viewMode === "board" ? (
           <TaskBoard tasks={filteredTasks} />
         ) : (
-          <div className="space-y-4">
-            {filteredTasks.map((task) => (
-              <TaskItem key={task.id} task={task} showProject={true} />
-            ))}
-          </div>
+          <TaskGroups tasks={filteredTasks} />
         )}
       </div>
 
