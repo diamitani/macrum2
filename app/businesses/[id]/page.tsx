@@ -11,6 +11,10 @@ import { ProjectList } from "@/components/project-list"
 import { CompanyTeam } from "@/components/agents/company-team"
 import { StatusPagePublisher } from "@/components/status-page-publisher"
 import { ExpenseList } from "@/components/expense-list"
+import { EntityCms } from "@/components/entity-cms"
+import { EntityFiles } from "@/components/entity-files"
+import { useEntityWorkspace } from "@/context/entity-workspace-context"
+import { useProjects } from "@/context/project-context"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +27,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { ArrowLeft, PlusCircle, Users, Trash, Pencil, Loader2 } from "lucide-react"
-import { useProjects } from "@/context/project-context"
 import { useClientContext } from "@/context/client-context"
 import { SIDES, sideOf } from "@/lib/sides"
 import { useBusinesses } from "@/context/business-context"
@@ -38,8 +41,9 @@ export default function BusinessPage() {
   const searchParams = useSearchParams()
   const id = params.id as string
   const { getBusiness, updateBusiness, deleteBusiness, isLoading } = useBusinesses()
-  const { getProjectsByBusiness } = useProjects()
-  const { clients } = useClientContext()
+  const { getProjectsByBusiness, projects: allProjects, updateProject } = useProjects()
+  const { clients, updateClient } = useClientContext()
+  const { purgeScope } = useEntityWorkspace()
   const [isDeleting, setIsDeleting] = useState(false)
   const [activeTab, setActiveTab] = useState("projects")
 
@@ -49,7 +53,7 @@ export default function BusinessPage() {
   // Handle tab from URL parameters
   const tab = searchParams.get("tab")
   useEffect(() => {
-    if (tab && ["projects", "tasks", "team", "status", "expenses", "contacts", "settings"].includes(tab)) {
+    if (tab && ["projects", "tasks", "team", "status", "expenses", "contacts", "files", "pages", "settings"].includes(tab)) {
       setActiveTab(tab)
     }
   }, [tab])
@@ -78,6 +82,13 @@ export default function BusinessPage() {
   const handleDeleteBusiness = async () => {
     setIsDeleting(true)
     try {
+      for (const project of allProjects.filter((item) => item.businessId === id)) {
+        updateProject(project.id, { businessId: "" })
+      }
+      for (const person of clients.filter((item) => item.businessId === id)) {
+        updateClient(person.id, { businessId: undefined })
+      }
+      await purgeScope({ entityType: "company", entityId: id })
       const success = deleteBusiness(id)
 
       if (success) {
@@ -250,6 +261,8 @@ export default function BusinessPage() {
           <TabsTrigger value="status">Status page</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
           <TabsTrigger value="contacts">People</TabsTrigger>
+          <TabsTrigger value="files">Files</TabsTrigger>
+          <TabsTrigger value="pages">Pages</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="projects" className="mt-6">
@@ -305,6 +318,12 @@ export default function BusinessPage() {
               No one linked to {business.name} yet.
             </p>
           )}
+        </TabsContent>
+        <TabsContent value="files" className="mt-6">
+          <EntityFiles entityType="company" entityId={business.id} />
+        </TabsContent>
+        <TabsContent value="pages" className="mt-6">
+          <EntityCms entityType="company" entityId={business.id} />
         </TabsContent>
         <TabsContent value="settings" className="mt-6">
           <Card>

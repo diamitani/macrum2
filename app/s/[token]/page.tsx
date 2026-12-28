@@ -20,7 +20,17 @@ export default async function StatusPage({ params }: { params: Promise<{ token: 
     .from("macrum_shares")
     .select("snapshot, published_at")
     .maybeSingle()
-  if (error) throw new Error("Could not load this status page.")
+  if (error) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-5 text-center">
+        <h1 className="text-2xl font-semibold">This status page could not load</h1>
+        <p className="max-w-md text-muted-foreground">Try the link again in a minute, or ask for a new one.</p>
+        <Link href="/marketing" className="underline">
+          Go to Macrum
+        </Link>
+      </div>
+    )
+  }
   if (!data) notFound()
 
   return (

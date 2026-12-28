@@ -1,13 +1,15 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
 import { Check, ChevronRight, Link2, Trash, X } from "lucide-react"
 import { AfterField, PlannedField } from "@/components/tasks/plan-fields"
 import { NpaoSelect, TimeSelect } from "@/components/npao/npao-fields"
-import { AddRow, DueField, PriorityField, StatusField, TextField, WhoField, useOpenTask } from "@/components/tasks/fields"
+import { EntityCms } from "@/components/entity-cms"
+import { EntityFiles } from "@/components/entity-files"
+import { AddRow, DueField, PriorityField, StatusField, TextField, WhoField, TASK_PANEL_EVENT, useOpenTask } from "@/components/tasks/fields"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +24,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "@/components/ui/use-toast"
 import { useAgents } from "@/context/agent-context"
+import { useEntityWorkspace } from "@/context/entity-workspace-context"
 import { useBusinesses } from "@/context/business-context"
 import { usePlanner } from "@/context/planner-context"
 import { useProjects } from "@/context/project-context"
@@ -42,10 +45,26 @@ export function TaskPanel() {
 }
 
 function Panel() {
-  const id = useSearchParams().get("task")
+  const searchId = useSearchParams().get("task")
+  const [id, setId] = useState<string | null>(searchId)
   const { getTaskById } = useTasks()
   const openTask = useOpenTask()
   const task = id ? getTaskById(id) : undefined
+
+  useEffect(() => {
+    setId(searchId)
+  }, [searchId])
+
+  useEffect(() => {
+    const read = () => setId(new URLSearchParams(window.location.search).get("task"))
+    const onCustom = (event: Event) => setId((event as CustomEvent<string | null>).detail)
+    window.addEventListener("popstate", read)
+    window.addEventListener(TASK_PANEL_EVENT, onCustom)
+    return () => {
+      window.removeEventListener("popstate", read)
+      window.removeEventListener(TASK_PANEL_EVENT, onCustom)
+    }
+  }, [])
 
   return (
     // Not modal: the list behind stays clickable, so you can go from task to task.
@@ -87,6 +106,7 @@ function TaskDetail({ task }: { task: Task }) {
   const { projects, getProject } = useProjects()
   const { getBusiness } = useBusinesses()
   const { work } = useAgents()
+  const { purgeScope } = useEntityWorkspace()
   const { guesses } = usePlanner()
   const openTask = useOpenTask()
   const [confirming, setConfirming] = useState(false)
@@ -317,6 +337,15 @@ function TaskDetail({ task }: { task: Task }) {
           ))}
         </ul>
         <AddRow preset={{ projectId: task.projectId, parentId: task.id }} label="Add a sub-task" className="px-2" />
+
+        <h3 className="mt-6 px-2 text-sm font-semibold">Files</h3>
+        <div className="mt-2 px-2">
+          <EntityFiles entityType="task" entityId={task.id} />
+        </div>
+        <h3 className="mt-6 px-2 text-sm font-semibold">Pages</h3>
+        <div className="mt-2 px-2">
+          <EntityCms entityType="task" entityId={task.id} />
+        </div>
       </div>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
@@ -334,6 +363,7 @@ function TaskDetail({ task }: { task: Task }) {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 openTask(null)
+                void purgeScope({ entityType: "task", entityId: task.id })
                 void deleteTask(task.id)
               }}
             >

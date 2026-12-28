@@ -17,18 +17,21 @@ export interface Deal {
   closeDate?: string
   notes?: string
   twentyId?: string
+  hubspotId?: string
+  probability?: number
+  taskIds?: string[]
   activities: DealActivity[]
   createdAt: string
   updatedAt: string
 }
 
 export const DEAL_STAGES: { value: DealStage; label: string; weight: number }[] = [
-  { value: "lead", label: "Lead", weight: 0.1 },
+  { value: "lead", label: "Discovery", weight: 0.1 },
   { value: "qualified", label: "Qualified", weight: 0.25 },
   { value: "proposal", label: "Proposal", weight: 0.5 },
   { value: "negotiation", label: "Negotiation", weight: 0.75 },
-  { value: "won", label: "Won", weight: 1 },
-  { value: "lost", label: "Lost", weight: 0 },
+  { value: "won", label: "Closed Won", weight: 1 },
+  { value: "lost", label: "Closed Lost", weight: 0 },
 ]
 
 export function formatDealAmount(amount: number, currency: string = "USD"): string {

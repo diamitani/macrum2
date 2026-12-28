@@ -31,7 +31,8 @@ export function ProjectList({ businessId, clientId, projects: given }: ProjectLi
     given ??
     projects.filter(
       (project) =>
-        (!businessId || project.businessId === businessId) && (!clientId || project.clientId === clientId),
+        (!businessId || project.businessId === businessId) &&
+        (!clientId || project.clientId === clientId || (!project.clientId && Boolean(businessId) && project.businessId === businessId)),
     )
 
   const handleDeleteProject = async (projectId: string) => {

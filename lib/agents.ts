@@ -23,6 +23,10 @@ export interface Agent {
   status: "active" | "paused"
   createdAt: string
   updatedAt: string
+  /** PAL / ROSTR agent.yaml, if the owner edited it. */
+  palYaml?: string
+  /** OpenRouter model slug for this agent. */
+  model?: string
 }
 
 export type WorkStatus = "waiting" | "approved" | "returned" | "auto"

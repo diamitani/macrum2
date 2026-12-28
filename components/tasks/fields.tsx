@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils"
 const FIELD =
   "h-8 cursor-pointer appearance-none rounded-md border border-transparent bg-transparent px-2 text-sm hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
+export const TASK_PANEL_EVENT = "macrum:open-task"
+
 /** Opens a task in the side panel. The address changes too, so it can be shared and Back works. */
 export function useOpenTask() {
   return useCallback((id: string | null) => {
@@ -25,6 +27,7 @@ export function useOpenTask() {
     if (id) url.searchParams.set("task", id)
     else url.searchParams.delete("task")
     window.history.pushState(null, "", url)
+    window.dispatchEvent(new CustomEvent(TASK_PANEL_EVENT, { detail: id }))
   }, [])
 }
 

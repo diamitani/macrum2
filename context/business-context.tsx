@@ -31,6 +31,12 @@ export interface Business {
   activeProjects: number
   /** Twenty CRM record id after syncing (set via the Twenty sync button). */
   twentyId?: string
+  hubspotId?: string
+  domain?: string
+  size?: string
+  mrr?: number
+  arr?: number
+  activities?: { id: string; type: "call" | "email" | "meeting" | "note" | "task"; text: string; createdAt: string; dueAt?: string }[]
 }
 
 interface BusinessContextType {

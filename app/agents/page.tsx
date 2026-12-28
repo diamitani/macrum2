@@ -33,6 +33,9 @@ export default function AgentsPage() {
           <h1 className="text-3xl font-bold tracking-tight">Agent team</h1>
           <p className="text-muted-foreground">Agents pick up the tasks you give them and hand the work back here</p>
         </div>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/agents/setup">Backend setup</Link>
+        </Button>
         <Button
           variant="outline"
           size="sm"

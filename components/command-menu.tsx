@@ -16,10 +16,16 @@ import { useTasks } from "@/context/task-context"
 import { parseQuickAdd } from "@/lib/quick-add"
 import { SIDES, sideOf } from "@/lib/sides"
 import { REPEAT_LABELS } from "@/lib/tasks"
+import { useWorkspacePrefs } from "@/context/workspace-prefs-context"
+import { moduleForPath } from "@/lib/workspace-prefs"
 
 const PAGES = [
   { name: "Dashboard", href: "/" },
+  { name: "Command Center", href: "/command-center" },
+  { name: "CRM", href: "/crm" },
+  { name: "CRM integrations", href: "/crm/integrations" },
   { name: "Agent team", href: "/agents" },
+  { name: "Agent backend setup", href: "/agents/setup" },
   { name: "Portfolio companies", href: "/portfolio" },
   { name: "Portfolio projects", href: "/portfolio/projects" },
   { name: "Client companies", href: "/clients" },
@@ -94,6 +100,7 @@ function Search({ text, onTextChange, onDone, onAddTask }: PanelProps & { onAddT
   const { businesses } = useBusinesses()
   const { projects } = useProjects()
   const { tasks } = useTasks()
+  const { moduleVisible } = useWorkspacePrefs()
   const companyName = useMemo(() => new Map(businesses.map((b) => [b.id, b.name])), [businesses])
   const typed = text.trim()
 
@@ -143,7 +150,10 @@ function Search({ text, onTextChange, onDone, onAddTask }: PanelProps & { onAddT
             </>
           )}
           <CommandGroup heading="Go to">
-            {PAGES.map((page) => (
+            {PAGES.filter((page) => {
+              const id = moduleForPath(page.href)
+              return !id || moduleVisible(id)
+            }).map((page) => (
               <CommandItem key={page.href} value={page.href} keywords={[page.name]} onSelect={() => go(page.href)}>
                 <ArrowRight className="mr-2 h-4 w-4" />
                 {page.name}

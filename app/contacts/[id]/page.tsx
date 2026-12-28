@@ -144,10 +144,10 @@ export default function ClientDetailPage() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold">Projects</h2>
             <Button asChild>
-              <Link href="/projects/new">New Project</Link>
+              <Link href={`/projects/new?clientId=${client.id}${client.businessId ? `&businessId=${client.businessId}` : ""}`}>New Project</Link>
             </Button>
           </div>
-          <ProjectList clientId={client.id} />
+          <ProjectList clientId={client.id} businessId={client.businessId} />
         </TabsContent>
       </Tabs>
     </div>

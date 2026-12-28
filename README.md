@@ -17,6 +17,19 @@ After connecting Claude Code from Settings, add the skills:
 /plugin install macrum@macrum
 ```
 
+## Agent backend
+
+Agents chat through OpenRouter and can use Composio toolkits. Set these on the server, never in git:
+
+```
+OPENROUTER_API_KEY=
+COMPOSIO_API_KEY=
+OPENROUTER_DEFAULT_MODEL=openrouter/free
+COMPOSIO_ENTITY_ID=
+```
+
+Until those are set, open Agent team → Backend setup and paste browser-only keys. They stay in this browser and are sent only as request headers.
+
 ## Run it locally
 
 ```

@@ -25,6 +25,7 @@ export default function NewProjectPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const businessId = searchParams.get("businessId")
+  const clientId = searchParams.get("clientId")
   const [isLoading, setIsLoading] = useState(false)
   const [startDate, setStartDate] = useState<Date | undefined>(new Date())
   const [dueDate, setDueDate] = useState<Date | undefined>(new Date(new Date().setMonth(new Date().getMonth() + 1)))
@@ -121,6 +122,7 @@ export default function NewProjectPage() {
         name: formData.name.trim(),
         description: formData.description.trim(),
         businessId: formData.businessId,
+        clientId: clientId || undefined,
         status: formData.status,
         priority: formData.priority,
         progress: 0,

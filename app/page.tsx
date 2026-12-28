@@ -12,7 +12,6 @@ import { Plus } from "lucide-react"
 import Link from "next/link"
 import {
   SIDES,
-  SIDE_KEYS,
   isOverdue,
   newCompanyHref,
   sideOf,
@@ -28,6 +27,7 @@ import { useAgents } from "@/context/agent-context"
 import { useFeatures } from "@/context/features-context"
 import { GetStarted } from "@/components/get-started"
 import { DailyBriefing } from "@/components/ai/daily-briefing"
+import { useWorkspacePrefs } from "@/context/workspace-prefs-context"
 
 export default function DashboardPage() {
   const { businesses } = useBusinesses()
@@ -36,6 +36,7 @@ export default function DashboardPage() {
   const openTask = useOpenTask()
   const { ai } = useFeatures()
   const { agents, waiting } = useAgents()
+  const { prefs, dashboardVisible } = useWorkspacePrefs()
 
   if (businesses.length === 0) return <GetStarted />
 
@@ -82,109 +83,124 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <DashboardHeader />
 
-      {waiting.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/50 p-4">
-          <p className="min-w-52 flex-1 text-sm">
-            <span className="font-semibold">
-              {waiting.length} finished {waiting.length === 1 ? "piece" : "pieces"} of work{" "}
-              {waiting.length === 1 ? "needs" : "need"} your approval.
-            </span>{" "}
-            Latest: {waiting[0].title}, by {agents.find((a) => a.id === waiting[0].agentId)?.name ?? "a removed agent"}.
-          </p>
-          <Button asChild size="sm">
-            <Link href="/agents">Review work</Link>
-          </Button>
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {SIDE_KEYS.map((side) => (
-          <SidePanel key={side} side={side} businesses={businesses} projects={projects} />
-        ))}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>To do today</CardTitle>
-            <CardDescription>Late tasks first, then what is due today</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {dueNow.length > 0 ? (
-              <ul className="divide-y">
-                {dueNow.slice(0, TOP_ROWS).map((task) => (
-                  <li key={task.id} className="flex items-center gap-3 py-2">
-                    <Checkbox
-                      checked={false}
-                      onCheckedChange={() => updateTask(task.id, { status: "completed" })}
-                      aria-label={`Done: ${task.title}`}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        className="block max-w-full truncate rounded text-left font-medium hover:underline"
-                        onClick={() => openTask(task.id)}
-                      >
-                        {task.title}
-                      </button>
-                      <Link
-                        href={`/projects/${task.projectId}`}
-                        className="text-xs text-muted-foreground hover:underline"
-                      >
-                        {projects.find((p) => p.id === task.projectId)?.name}
-                      </Link>
-                    </div>
-                    {dueBucket(task) === "overdue" && <span className="text-sm text-destructive">Late</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="py-4 text-sm text-muted-foreground">Nothing due today.</p>
-            )}
-            <Button asChild variant="link" className="mt-2 h-auto p-0">
-              <Link href="/tasks">All tasks{dueNow.length > TOP_ROWS && ` (${dueNow.length - TOP_ROWS} more due)`}</Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Projects that need attention</CardTitle>
-            <CardDescription>At risk, off track, or past the due date</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {attention.length > 0 ? (
-              <ul className="divide-y">
-                {attention.slice(0, TOP_ROWS).map((project) => (
-                  <li key={project.id} className="flex items-center justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <Link href={`/projects/${project.id}`} className="font-medium hover:underline">
-                        {project.name}
-                      </Link>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {project.updates?.[0]?.note || businesses.find((b) => b.id === project.businessId)?.name}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {isOverdue(project) && <span className="text-sm text-destructive">Late</span>}
-                      <HealthBadge health={currentHealth(project)} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="py-4 text-sm text-muted-foreground">
-                Nothing flagged. Post an update on a project to track how it is going.
+      {prefs.dashboardOrder.map((widget) => {
+        if (!dashboardVisible(widget)) return null
+        if (widget === "approvals") {
+          if (waiting.length === 0) return null
+          return (
+            <div key={widget} className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/50 p-4">
+              <p className="min-w-52 flex-1 text-sm">
+                <span className="font-semibold">
+                  {waiting.length} finished {waiting.length === 1 ? "piece" : "pieces"} of work{" "}
+                  {waiting.length === 1 ? "needs" : "need"} your approval.
+                </span>{" "}
+                Latest: {waiting[0].title}, by {agents.find((a) => a.id === waiting[0].agentId)?.name ?? "a removed agent"}.
               </p>
-            )}
-            {attention.length > TOP_ROWS && (
-              <p className="mt-2 text-sm text-muted-foreground">And {attention.length - TOP_ROWS} more</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {ai && <DailyBriefing input={{ overdue: overdueTasks, dueToday: dueTodayTasks, pipeline }} />}
+              <Button asChild size="sm">
+                <Link href="/agents">Review work</Link>
+              </Button>
+            </div>
+          )
+        }
+        if (widget === "portfolio" || widget === "clients") {
+          const side = widget === "portfolio" ? "portfolio" : "client"
+          if (!dashboardVisible(widget)) return null
+          return (
+            <div key={widget} className="grid gap-6 lg:grid-cols-2">
+              <SidePanel side={side} businesses={businesses} projects={projects} />
+            </div>
+          )
+        }
+        if (widget === "todos") {
+          return (
+            <Card key={widget}>
+              <CardHeader>
+                <CardTitle>To do today</CardTitle>
+                <CardDescription>Late tasks first, then what is due today</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {dueNow.length > 0 ? (
+                  <ul className="divide-y">
+                    {dueNow.slice(0, TOP_ROWS).map((task) => (
+                      <li key={task.id} className="flex items-center gap-3 py-2">
+                        <Checkbox
+                          checked={false}
+                          onCheckedChange={() => updateTask(task.id, { status: "completed" })}
+                          aria-label={`Done: ${task.title}`}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate rounded text-left font-medium hover:underline"
+                            onClick={() => openTask(task.id)}
+                          >
+                            {task.title}
+                          </button>
+                          <Link
+                            href={`/projects/${task.projectId}`}
+                            className="text-xs text-muted-foreground hover:underline"
+                          >
+                            {projects.find((p) => p.id === task.projectId)?.name}
+                          </Link>
+                        </div>
+                        {dueBucket(task) === "overdue" && <span className="text-sm text-destructive">Late</span>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-4 text-sm text-muted-foreground">Nothing due today.</p>
+                )}
+                <Button asChild variant="link" className="mt-2 h-auto p-0">
+                  <Link href="/tasks">All tasks{dueNow.length > TOP_ROWS && ` (${dueNow.length - TOP_ROWS} more due)`}</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )
+        }
+        if (widget === "attention") {
+          return (
+            <Card key={widget}>
+              <CardHeader>
+                <CardTitle>Projects that need attention</CardTitle>
+                <CardDescription>At risk, off track, or past the due date</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {attention.length > 0 ? (
+                  <ul className="divide-y">
+                    {attention.slice(0, TOP_ROWS).map((project) => (
+                      <li key={project.id} className="flex items-center justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <Link href={`/projects/${project.id}`} className="font-medium hover:underline">
+                            {project.name}
+                          </Link>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {project.updates?.[0]?.note || businesses.find((b) => b.id === project.businessId)?.name}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          {isOverdue(project) && <span className="text-sm text-destructive">Late</span>}
+                          <HealthBadge health={currentHealth(project)} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-4 text-sm text-muted-foreground">
+                    Nothing flagged. Post an update on a project to track how it is going.
+                  </p>
+                )}
+                {attention.length > TOP_ROWS && (
+                  <p className="mt-2 text-sm text-muted-foreground">And {attention.length - TOP_ROWS} more</p>
+                )}
+              </CardContent>
+            </Card>
+          )
+        }
+        if (widget === "briefing" && ai) {
+          return <DailyBriefing key={widget} input={{ overdue: overdueTasks, dueToday: dueTodayTasks, pipeline }} />
+        }
+        return null
+      })}
     </div>
   )
 }

@@ -8,6 +8,14 @@ export interface Client {
   address?: string
   notes?: string
   businessId?: string
+  title?: string
+  owner?: string
+  leadSource?: string
+  tags?: string[]
+  customProperties?: Record<string, string>
+  lifecycleStage?: "lead" | "mql" | "sql" | "opportunity" | "customer" | "churned"
+  activities?: { id: string; type: "call" | "email" | "meeting" | "note" | "task"; text: string; createdAt: string; dueAt?: string }[]
+  hubspotId?: string
   /** Twenty CRM record id after syncing (set via the Twenty sync button). */
   twentyId?: string
   createdAt: Date

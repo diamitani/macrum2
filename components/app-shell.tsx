@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button"
 import { CommandMenu, type CommandMode } from "@/components/command-menu"
 import { Sidebar } from "@/components/sidebar"
 import { TaskPanel } from "@/components/tasks/task-panel"
+import { CustomizeWorkspace } from "@/components/customize-workspace"
+import { HiddenModuleBanner } from "@/components/hidden-module-banner"
 
 const COLLAPSED_KEY = "macrum_sidebar_collapsed"
 
@@ -107,7 +109,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <TaskPanel />
       <CommandMenu mode={commandMode} onModeChange={setCommandMode} />
 
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+        <HiddenModuleBanner />
+        {children}
+      </main>
+      <CustomizeWorkspace />
     </div>
   )
 }

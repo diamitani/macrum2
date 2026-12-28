@@ -12,6 +12,8 @@ import { TaskProvider } from "@/context/task-context"
 import { DealProvider } from "@/context/deal-context"
 import { AgentProvider } from "@/context/agent-context"
 import { PlannerProvider } from "@/context/planner-context"
+import { EntityWorkspaceProvider } from "@/context/entity-workspace-context"
+import { WorkspacePrefsProvider } from "@/context/workspace-prefs-context"
 import { Toaster } from "@/components/ui/toaster"
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -26,7 +28,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
                   <TaskProvider>
                     <DealProvider>
                       <AgentProvider>
-                        <PlannerProvider>{children}</PlannerProvider>
+                        <PlannerProvider>
+                          <EntityWorkspaceProvider>
+                            <WorkspacePrefsProvider>{children}</WorkspacePrefsProvider>
+                          </EntityWorkspaceProvider>
+                        </PlannerProvider>
                       </AgentProvider>
                     </DealProvider>
                   </TaskProvider>
