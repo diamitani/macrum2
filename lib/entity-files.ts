@@ -85,22 +85,32 @@ export async function saveUploadedFile(
   return meta
 }
 
+const fileWrites = new Map<string, Promise<unknown>>()
+
 export async function updateFileMeta(
   id: string,
   updates: Partial<Pick<EntityFileMeta, "name" | "tags">>,
 ): Promise<EntityFileMeta | undefined> {
-  const stored = await idbGet<StoredFile>(FILES_STORE, id)
-  if (!stored) return undefined
-  const next: StoredFile = {
-    ...stored,
-    name: updates.name?.trim() || stored.name,
-    tags: updates.tags ?? stored.tags,
-    updatedAt: new Date().toISOString(),
-  }
-  await idbPut(FILES_STORE, next)
-  const meta = metaOf(next)
-  writeMetaCache(readMetaCache().map((item) => (item.id === id ? meta : item)))
-  return meta
+  const previous = fileWrites.get(id) ?? Promise.resolve()
+  const run = previous.then(async () => {
+    const stored = await idbGet<StoredFile>(FILES_STORE, id)
+    if (!stored) return undefined
+    const next: StoredFile = {
+      ...stored,
+      name: updates.name?.trim() || stored.name,
+      tags: updates.tags ?? stored.tags,
+      updatedAt: new Date().toISOString(),
+    }
+    await idbPut(FILES_STORE, next)
+    const meta = metaOf(next)
+    writeMetaCache(readMetaCache().map((item) => (item.id === id ? meta : item)))
+    return meta
+  })
+  const queued = run.finally(() => {
+    if (fileWrites.get(id) === queued) fileWrites.delete(id)
+  })
+  fileWrites.set(id, queued)
+  return run
 }
 
 export async function readFileBlob(id: string): Promise<{ meta: EntityFileMeta; blob: Blob } | undefined> {

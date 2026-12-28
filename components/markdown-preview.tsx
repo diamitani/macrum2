@@ -44,12 +44,22 @@ function renderBlock(block: string, key: number): ReactNode {
     )
   }
   const heading = /^(#{1,3})\s+(.*)$/.exec(lines[0] ?? "")
-  if (heading && lines.length === 1) {
+  if (heading) {
     const Tag = heading[1].length === 1 ? "h2" : heading[1].length === 2 ? "h3" : "h4"
     return (
-      <Tag key={key} className="font-semibold tracking-tight">
-        {inline(heading[2])}
-      </Tag>
+      <div key={key} className="space-y-2">
+        <Tag className="font-semibold tracking-tight">{inline(heading[2])}</Tag>
+        {lines.length > 1 && (
+          <p className="whitespace-pre-wrap">
+            {lines.slice(1).map((line, i) => (
+              <Fragment key={i}>
+                {i > 0 && <br />}
+                {inline(line)}
+              </Fragment>
+            ))}
+          </p>
+        )}
+      </div>
     )
   }
   if (lines.every((line) => line.startsWith("> "))) {

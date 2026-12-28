@@ -36,7 +36,7 @@ export default function CrmIntegrationsPage() {
   const { businesses, addBusiness } = useBusinesses()
   const { clients, addClient } = useClientContext()
   const { deals, addDeal } = useDeals()
-  const [hubspot, setHubspot] = useState<{ configured?: boolean; ok?: boolean; hint?: string; error?: string } | null>(null)
+  const [hubspot, setHubspot] = useState<{ configured?: boolean; ok?: boolean; hint?: string; error?: string; status?: number } | null>(null)
   const [hookName, setHookName] = useState("")
   const [createdKey, setCreatedKey] = useState<string | null>(null)
   const [hooks, setHooks] = useState<{ id: string; name: string; key_hint: string }[]>([])
@@ -44,7 +44,8 @@ export default function CrmIntegrationsPage() {
   const checkHubspot = useCallback(async () => {
     try {
       const res = await apiFetch("/api/crm/hubspot")
-      setHubspot(await res.json())
+      const data = (await res.json()) as { configured?: boolean; ok?: boolean; hint?: string; error?: string }
+      setHubspot({ ...data, status: res.status })
     } catch {
       setHubspot({ configured: false, error: "Could not reach the HubSpot status route." })
     }
@@ -255,11 +256,13 @@ export default function CrmIntegrationsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm">
-            {hubspot?.configured
-              ? hubspot.ok === false
-                ? hubspot.error
-                : "HubSpot is connected."
-              : hubspot?.hint || "HubSpot is not configured. Add HUBSPOT_ACCESS_TOKEN in the server environment."}
+            {hubspot?.status === 403
+              ? hubspot.error || "HubSpot is limited to the owner account."
+              : hubspot?.configured
+                ? hubspot.ok === false
+                  ? hubspot.error
+                  : "HubSpot is connected."
+                : hubspot?.hint || hubspot?.error || "HubSpot is not configured. Add HUBSPOT_ACCESS_TOKEN in the server environment."}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => void checkHubspot()}>

@@ -358,6 +358,8 @@ export default function CrmPage() {
                 </div>
               ))}
             </div>
+          ) : scopedDeals.length === 0 ? (
+            <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">No deals in this workspace yet.</p>
           ) : (
             <ul className="divide-y rounded-lg border">
               {scopedDeals.map((deal) => (
