@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge"
 import { AlertCircle, Check, CloudOff } from "lucide-react"
+import { useFeatures } from "@/context/features-context"
 import { cn } from "@/lib/utils"
 
 interface TwentyBadgeProps {
@@ -14,9 +15,11 @@ interface TwentyBadgeProps {
 
 /**
  * Shows Twenty sync state for a record: synced (has twentyId), not synced,
- * or failed. Never touches the API key — purely presentational.
+ * or failed. Hidden unless Twenty is connected. Never touches the API key — purely presentational.
  */
 export function TwentyBadge({ twentyId, syncFailed, className }: TwentyBadgeProps) {
+  const { twenty } = useFeatures()
+  if (!twenty) return null
   if (syncFailed) {
     return (
       <Badge variant="destructive" className={cn("gap-1", className)}>

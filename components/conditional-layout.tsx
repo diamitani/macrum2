@@ -1,39 +1,51 @@
-
 "use client"
 
-import { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
+import { useEffect } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
+import { LocalImport } from "@/components/local-import"
+import { Button } from "@/components/ui/button"
+import { useAuth } from "@/context/auth-context"
+import { useCloud } from "@/context/cloud-context"
 
+const PUBLIC = ["/marketing", "/auth", "/s/"]
+
+/** Public pages render as they are. Everything else needs a signed-in person and their data. */
 export function ConditionalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  if (PUBLIC.some((prefix) => pathname.startsWith(prefix))) return <>{children}</>
+  return <SignedIn pathname={pathname}>{children}</SignedIn>
+}
+
+function SignedIn({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+  const router = useRouter()
+  const { user, isLoading: checking } = useAuth()
+  const { isLoading, loadFailed, reload } = useCloud()
 
   useEffect(() => {
-    // Check authentication status
-    const authStatus = localStorage.getItem("macrum_auth")
-    setIsAuthenticated(authStatus === "true")
-    setIsLoading(false)
-  }, [pathname])
+    if (!checking && !user) router.replace(pathname === "/" ? "/marketing" : "/auth/signin")
+  }, [checking, user, pathname, router])
 
-  // Show loading state during hydration
-  if (isLoading) {
+  if (user && isLoading && loadFailed) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+        <p>Macrum could not load your account. Check your connection.</p>
+        <Button onClick={() => void reload()}>Try again</Button>
       </div>
     )
   }
-
-  // Marketing pages and auth pages don't need sidebar
-  const isMarketingPage = pathname?.startsWith('/marketing') || pathname?.startsWith('/auth')
-  
-  // If it's a marketing/auth page or user is not authenticated, show without sidebar
-  if (isMarketingPage || !isAuthenticated) {
-    return <>{children}</>
+  if (!user || isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center" role="status">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-blue-600" />
+        <span className="sr-only">Loading</span>
+      </div>
+    )
   }
-
-  // Show dashboard layout with sidebar
-  return <AppShell>{children}</AppShell>
+  return (
+    <AppShell>
+      <LocalImport />
+      {children}
+    </AppShell>
+  )
 }

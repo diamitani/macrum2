@@ -1,7 +1,7 @@
 # Macrum
 
-> Organize projects across businesses, freelance clients, and ventures in a shared portfolio view.
+> Projects, tasks and AI agents for people who own companies and also work for clients. Both sides stay separate; everything due lands on one list.
 
-## Start here
-
-- [Macrum home](https://macrum.vercel.app/)
+- [Overview and pricing](https://macrum.vercel.app/marketing)
+- [Contact](https://macrum.vercel.app/marketing/contact)
+- MCP server for signed-up users: https://macrum.vercel.app/api/mcp (streamable HTTP, Bearer key from Settings, Claude access)

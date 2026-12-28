@@ -27,14 +27,14 @@ interface ChatCompletionResponse {
  * Call the OpenAI-compatible chat/completions endpoint.
  * Throws when AI is not configured or the request fails.
  */
-export async function chat(messages: ChatMessage[]): Promise<string> {
+export async function chat(messages: ChatMessage[], timeoutMs = TIMEOUT_MS): Promise<string> {
   const { key, baseUrl, model } = aiConfig()
   if (!key) {
     throw new AiNotConfiguredError()
   }
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
 
   let res: Response
   try {

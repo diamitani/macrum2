@@ -1,0 +1,7 @@
+{
+  "name": "macrum",
+  "version": "1.0.0",
+  "description": "Run your Macrum agent team, plan projects, review the week and write client updates.",
+  "author": { "name": "Macrum" },
+  "homepage": "https://macrum.vercel.app/marketing"
+}

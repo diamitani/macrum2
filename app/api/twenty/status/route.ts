@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { requireOwner } from "@/lib/require-owner"
 import {
   getTwentyConfig,
   twentyFetch,
@@ -13,7 +14,9 @@ import {
  * `GET /rest/companies?limit=1` probe. Never echoes the API key.
  * Returns 503 + setup hint when TWENTY_API_KEY is unset.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireOwner(req)
+  if (denied) return denied
   const { baseUrl, hasKey } = getTwentyConfig()
 
   if (!hasKey) {

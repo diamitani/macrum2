@@ -1,6 +1,7 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react"
+import React, { createContext, useContext, useMemo, useState, ReactNode } from "react"
+import { useCloudList } from "@/context/cloud-context"
 import { Client } from "@/types"
 
 interface ClientContextType {
@@ -15,44 +16,14 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined)
 
-const LOCAL_STORAGE_KEY = "macrum_clients"
-
 export function ClientProvider({ children }: { children: ReactNode }) {
-  const [clients, setClients] = useState<Client[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [saved, setClients, isLoading] = useCloudList<Client>("person")
   const [error, setError] = useState<string | null>(null)
-
-  // Load clients from localStorage on mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_KEY)
-      if (stored) {
-        const parsedClients = JSON.parse(stored).map((client: any) => ({
-          ...client,
-          createdAt: new Date(client.createdAt),
-          updatedAt: new Date(client.updatedAt),
-        }))
-        setClients(parsedClients)
-      }
-    } catch (err) {
-      setError("Failed to load clients from storage")
-      console.error("Error loading clients:", err)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  // Save to localStorage whenever clients change
-  useEffect(() => {
-    if (!isLoading) {
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(clients))
-      } catch (err) {
-        setError("Failed to save clients to storage")
-        console.error("Error saving clients:", err)
-      }
-    }
-  }, [clients, isLoading])
+  // Dates are stored as text.
+  const clients = useMemo(
+    () => saved.map((client) => ({ ...client, createdAt: new Date(client.createdAt), updatedAt: new Date(client.updatedAt) })),
+    [saved],
+  )
 
   const addClient = (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {

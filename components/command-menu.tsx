@@ -19,6 +19,7 @@ import { REPEAT_LABELS } from "@/lib/tasks"
 
 const PAGES = [
   { name: "Dashboard", href: "/" },
+  { name: "Agent team", href: "/agents" },
   { name: "Portfolio companies", href: "/portfolio" },
   { name: "Portfolio projects", href: "/portfolio/projects" },
   { name: "Client companies", href: "/clients" },

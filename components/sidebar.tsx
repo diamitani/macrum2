@@ -1,9 +1,14 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { Logo, LogoMark } from "@/components/logo"
 import { cn } from "@/lib/utils"
+import { displayName, useAuth } from "@/context/auth-context"
+import { useAgents } from "@/context/agent-context"
+import { useCloud } from "@/context/cloud-context"
+import { useFeatures } from "@/context/features-context"
+import { supabase } from "@/lib/supabase"
 import { SIDES } from "@/lib/sides"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -16,7 +21,7 @@ import {
   FolderOpen,
   Users,
   Calendar,
-  FileText,
+  Bot,
   Settings,
   CheckSquare,
   Handshake,
@@ -45,7 +50,12 @@ interface NavigationSection {
 }
 
 const sections: NavigationSection[] = [
-  { items: [{ name: "Dashboard", href: "/", icon: Home }] },
+  {
+    items: [
+      { name: "Dashboard", href: "/", icon: Home },
+      { name: "Agent team", href: "/agents", icon: Bot },
+    ],
+  },
   {
     title: SIDES.portfolio.label,
     accent: SIDES.portfolio.accent,
@@ -71,7 +81,6 @@ const sections: NavigationSection[] = [
       { name: "People", href: "/contacts", icon: Users },
       { name: "Calendar", href: "/calendar", icon: Calendar },
       { name: "Notebook", href: "/notebook", icon: BookOpen },
-      { name: "Files", href: "/files", icon: FileText },
       { name: "Twenty", href: "/twenty", icon: Network },
       { name: "Settings", href: "/settings", icon: Settings },
     ],
@@ -93,23 +102,16 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
   const pathname = usePathname()
   const router = useRouter()
 
-  const [user, setUser] = useState<{ name?: string; email?: string }>({})
+  const { user } = useAuth()
+  const { flush, saveState } = useCloud()
+  const { waiting } = useAgents()
+  const { twenty } = useFeatures()
+  const name = displayName(user)
 
-  useEffect(() => {
-    try {
-      setUser(JSON.parse(localStorage.getItem("macrum_user") || "{}") ?? {})
-    } catch {
-      // unreadable — show no name
-    }
-  }, [])
-
-  const handleSignOut = () => {
-    try {
-      localStorage.removeItem("macrum_auth")
-      localStorage.removeItem("macrum_user")
-    } catch {
-      // storage unavailable — still redirect
-    }
+  const handleSignOut = async () => {
+    if (!(await flush()) && !window.confirm("Some changes are not saved yet. Sign out and lose them?")) return
+    // This device only; other devices stay signed in.
+    await supabase().auth.signOut({ scope: "local" })
     router.push("/auth/signin")
   }
 
@@ -121,12 +123,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
       )}
     >
       <div className={cn("flex h-16 items-center", collapsed ? "justify-center px-2" : "px-4")}>
-        <div className="flex items-center space-x-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 font-bold text-white">
-            M
-          </div>
-          {!collapsed && <span className="text-xl font-bold">Macrum</span>}
-        </div>
+        {collapsed ? <LogoMark /> : <Logo />}
         {!collapsed && onToggleCollapse && (
           <Button
             variant="ghost"
@@ -191,7 +188,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                     {section.title}
                   </p>
                 ))}
-              {section.items.map((item) => {
+              {section.items.filter((item) => item.href !== "/twenty" || twenty).map((item) => {
                 const isActive = pathname === item.href
                 const fullName =
                   section.accent && section.title ? `${section.title}: ${item.name}` : item.name
@@ -215,6 +212,12 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                     >
                       <item.icon className={cn("h-4 w-4", !collapsed && "mr-2")} />
                       {!collapsed && item.name}
+                      {item.href === "/agents" && waiting.length > 0 && !collapsed && (
+                        <span className="ml-auto rounded-full bg-blue-600 px-2 text-xs font-medium text-white">
+                          {waiting.length}
+                          <span className="sr-only"> waiting for approval</span>
+                        </span>
+                      )}
                     </Link>
                   </Button>
                 )
@@ -226,12 +229,15 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
       <div className={cn("mt-auto space-y-3 border-t", collapsed ? "p-2" : "p-4")}>
         <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
           <Avatar className="h-8 w-8 shrink-0">
-            <AvatarFallback>{(user.name || user.email || "M").charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarFallback>{(name || user?.email || "M").charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{user.name || "Signed in"}</p>
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+              <p className="truncate text-sm font-medium">{name || "Signed in"}</p>
+              <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+              <p className={cn("text-xs", saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+                {{ saved: "All changes saved", saving: "Saving...", error: "Not saved yet, retrying" }[saveState]}
+              </p>
             </div>
           )}
         </div>

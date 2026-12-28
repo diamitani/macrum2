@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { requireOwner } from "@/lib/require-owner"
 import {
   TWENTY_OBJECT_PLURALS,
   normalizeTwentyCompany,
@@ -25,6 +26,8 @@ const NORMALIZERS: Record<MacrumRecordType, (r: Record<string, unknown>) => unkn
  * 503 + setup hint when no key.
  */
 export async function POST(req: Request) {
+  const denied = await requireOwner(req)
+  if (denied) return denied
   let body: unknown
   try {
     body = await req.json()

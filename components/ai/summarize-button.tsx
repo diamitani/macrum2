@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useFeatures } from "@/context/features-context"
+import { apiFetch } from "@/lib/api-fetch"
 import { Button } from "@/components/ui/button"
 import { Sparkles, Loader2, AlertCircle, ListChecks } from "lucide-react"
 import { AiNotConfigured } from "@/components/ai/not-configured"
@@ -21,13 +23,14 @@ export function SummarizeButton({ noteTitle, noteContent, className }: Summarize
   const [actions, setActions] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [notConfigured, setNotConfigured] = useState(false)
+  const { ai } = useFeatures()
 
   const handleSummarize = async () => {
     setIsLoading(true)
     setError(null)
     setNotConfigured(false)
     try {
-      const res = await fetch("/api/ai/summarize", {
+      const res = await apiFetch("/api/ai/summarize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ note: `${noteTitle}\n\n${noteContent}` }),
@@ -49,6 +52,7 @@ export function SummarizeButton({ noteTitle, noteContent, className }: Summarize
     }
   }
 
+  if (!ai) return null
   return (
     <div className={className}>
       <Button

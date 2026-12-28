@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { apiFetch } from "@/lib/api-fetch"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Sun, Loader2, AlertCircle, RefreshCw } from "lucide-react"
@@ -91,7 +92,7 @@ export function DailyBriefing({ input, autoLoad = false }: DailyBriefingProps) {
     setError(null)
     setNotConfigured(false)
     try {
-      const res = await fetch("/api/ai/briefing", {
+      const res = await apiFetch("/api/ai/briefing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),

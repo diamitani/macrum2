@@ -8,9 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
+import { useFeatures } from "@/context/features-context"
 import { TaskList } from "@/components/task-list"
 import { ExpenseList } from "@/components/expense-list"
-import { AssetManager } from "@/components/asset-manager"
 import { DeleteProjectButton } from "@/components/delete-project-button"
 import { ArrowLeft, CalendarClock, Pencil, Sparkles } from "lucide-react"
 import { HealthBadge } from "@/components/health-badge"
@@ -34,6 +34,7 @@ export default function ProjectPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [project, setProject] = useState<Project | null>(null)
   const [editOpen, setEditOpen] = useState(false)
+  const { ai } = useFeatures()
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const { tasks } = useTasks()
   const { clients } = useClientContext()
@@ -204,21 +205,22 @@ export default function ProjectPage() {
       </div>
 
       <Tabs defaultValue="tasks" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="tasks">Tasks</TabsTrigger>
           <TabsTrigger value="updates">Updates</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
-          <TabsTrigger value="files">Files</TabsTrigger>
           <TabsTrigger value="people">People</TabsTrigger>
         </TabsList>
         <TabsContent value="tasks" className="mt-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold">Tasks</h2>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setBreakdownOpen(true)}>
-                <Sparkles className="mr-2 h-4 w-4" />
-                Break down into tasks
-              </Button>
+              {ai && (
+                <Button variant="outline" size="sm" onClick={() => setBreakdownOpen(true)}>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Break down into tasks
+                </Button>
+              )}
             </div>
           </div>
           <TaskList projectId={project.id} />
@@ -238,9 +240,6 @@ export default function ProjectPage() {
         </TabsContent>
         <TabsContent value="expenses" className="mt-6">
           <ExpenseList projectId={project.id} />
-        </TabsContent>
-        <TabsContent value="files" className="mt-6">
-          <AssetManager projectId={project.id} />
         </TabsContent>
         <TabsContent value="people" className="mt-6">
           <div className="mb-4 flex items-center justify-between">

@@ -25,8 +25,9 @@ import {
 } from "@/components/ui/dialog"
 import { TaskCreateDialog } from "@/components/task-create-dialog"
 import { REPEAT_LABELS, dueBucket } from "@/lib/tasks"
-import { MoreHorizontal, Pencil, Repeat, Trash, Loader2, CalendarClock, FolderKanban } from "lucide-react"
+import { Bot, MoreHorizontal, Pencil, Repeat, Trash, Loader2, CalendarClock, FolderKanban } from "lucide-react"
 import { useTasks, type Task } from "@/context/task-context"
+import { useAgents } from "@/context/agent-context"
 import { useProjects } from "@/context/project-context"
 import { format } from "date-fns"
 
@@ -42,6 +43,8 @@ export function TaskItem({ task, showProject = true }: TaskItemProps) {
   const { updateTask, deleteTask } = useTasks()
   const { getProject } = useProjects()
 
+  const { agents } = useAgents()
+  const agent = agents.find((a) => a.id === task.agentId)
   const project = getProject(task.projectId)
 
   const handleStatusChange = async (completed: boolean) => {
@@ -128,6 +131,12 @@ export function TaskItem({ task, showProject = true }: TaskItemProps) {
                       <Repeat className="h-3 w-3" />
                       {REPEAT_LABELS[task.repeat]}
                     </div>
+                  )}
+                  {agent && (
+                    <Link href="/agents" className="flex items-center gap-1 hover:text-foreground">
+                      <Bot className="h-3 w-3" />
+                      {agent.name}
+                    </Link>
                   )}
                   {showProject && project && (
                     <Link 

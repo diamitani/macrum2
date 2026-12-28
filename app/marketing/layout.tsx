@@ -1,15 +1,17 @@
-
 import type { Metadata } from "next"
+import { MarketingFooter, MarketingHeader } from "@/components/marketing/chrome"
 
 export const metadata: Metadata = {
-  title: "Macrum - Project Management for Multi-Business Portfolios",
-  description: "The ultimate project management platform for entrepreneurs managing multiple businesses, freelance clients, and ventures.",
+  title: { default: "Macrum: your companies and your clients on one list", template: "%s | Macrum" },
 }
 
-export default function MarketingLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  return <>{children}</>
+/** Public pages are always light, whatever theme the app is set to. */
+export default function MarketingLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-white text-slate-950">
+      <MarketingHeader />
+      <main>{children}</main>
+      <MarketingFooter />
+    </div>
+  )
 }

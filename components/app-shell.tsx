@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { Logo } from "@/components/logo"
 import { usePathname } from "next/navigation"
 import { Menu, Plus, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -58,12 +59,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Menu className="h-5 w-5" />
         </Button>
-        <div className="flex items-center space-x-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 font-bold text-white">
-            M
-          </div>
-          <span className="text-lg font-bold">Macrum</span>
-        </div>
+        <Logo />
         <Button variant="ghost" size="icon" className="ml-auto" onClick={() => setCommandMode("search")} aria-label="Search">
           <Search className="h-5 w-5" />
         </Button>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { requireOwner } from "@/lib/require-owner"
 import {
   twentyFetch,
   unwrapTwentyList,
@@ -18,6 +19,8 @@ const FORWARDED_PARAMS = ["limit", "starting_after", "ending_before", "filter", 
  * Returns { records, totalCount, pageInfo }. 503 + setup hint when no key.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ type: string }> }) {
+  const denied = await requireOwner(req)
+  if (denied) return denied
   const { type } = await params
   if (!(TYPE_WHITELIST as readonly string[]).includes(type)) {
     return NextResponse.json(

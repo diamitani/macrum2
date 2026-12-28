@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server"
+import { requireOwner } from "@/lib/require-owner"
 import {
   aiConfig,
   aiNotConfiguredResponse,
@@ -13,6 +14,8 @@ export const runtime = "nodejs"
 const SCHEMA_HINT = `{"summary":["bullet 1","bullet 2","bullet 3"],"actions":["action 1","action 2"]}`
 
 export async function POST(req: NextRequest) {
+  const denied = await requireOwner(req)
+  if (denied) return denied
   if (!aiConfig().configured) {
     return aiNotConfiguredResponse()
   }

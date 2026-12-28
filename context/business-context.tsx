@@ -1,7 +1,9 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { createContext, useContext, type ReactNode } from "react"
 import { toast } from "@/components/ui/use-toast"
+import { useCloudList } from "@/context/cloud-context"
+import { supabase } from "@/lib/supabase"
 import type { Side } from "@/lib/sides"
 
 // Generate a simple ID function
@@ -42,64 +44,12 @@ interface BusinessContextType {
   deleteBusiness: (id: string) => boolean
   incrementProjectCount: (businessId: string, active?: boolean) => void
   decrementProjectCount: (businessId: string, active?: boolean) => void
-  refreshBusinesses: () => void
 }
 
 const BusinessContext = createContext<BusinessContextType | undefined>(undefined)
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
-  const [businesses, setBusinesses] = useState<Business[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  // Load businesses from localStorage on mount
-  useEffect(() => {
-    const loadBusinesses = () => {
-      try {
-        const savedBusinesses = localStorage.getItem("macrum_businesses")
-        if (savedBusinesses) {
-          const parsedBusinesses = JSON.parse(savedBusinesses)
-          // Validate and sanitize the data
-          const validBusinesses = parsedBusinesses.filter(
-            (business: any) => business && typeof business === "object" && business.id && business.name,
-          )
-          setBusinesses(validBusinesses)
-        }
-      } catch (error) {
-        console.error("Failed to load businesses from localStorage:", error)
-        localStorage.removeItem("macrum_businesses")
-        toast({
-          title: "Data Recovery",
-          description: "Business data was corrupted and has been reset.",
-          variant: "destructive",
-        })
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    loadBusinesses()
-  }, [])
-
-  // Save businesses to localStorage with error handling
-  const saveBusinesses = (businessesToSave: Business[]) => {
-    try {
-      localStorage.setItem("macrum_businesses", JSON.stringify(businessesToSave))
-    } catch (error) {
-      console.error("Failed to save businesses to localStorage:", error)
-      toast({
-        title: "Save Error",
-        description: "Failed to save business data. Please try again.",
-        variant: "destructive",
-      })
-    }
-  }
-
-  // Save businesses whenever they change
-  useEffect(() => {
-    if (!isLoading && businesses.length >= 0) {
-      saveBusinesses(businesses)
-    }
-  }, [businesses, isLoading])
+  const [businesses, setBusinesses, isLoading] = useCloudList<Business>("business")
 
   const getBusiness = (id: string) => {
     return businesses.find((business) => business.id === id)
@@ -121,7 +71,6 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
       setBusinesses((prev) => {
         const updated = [...prev, newBusiness]
-        saveBusinesses(updated)
         return updated
       })
 
@@ -158,7 +107,6 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
           }
           return business
         })
-        saveBusinesses(updated)
         return updated
       })
 
@@ -188,9 +136,23 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
       setBusinesses((prev) => {
         const updated = prev.filter((b) => b.id !== id)
-        saveBusinesses(updated)
         return updated
       })
+      // Its status page goes with it, so an old link cannot stay live.
+      supabase()
+        .from("macrum_shares")
+        .delete()
+        .eq("business_id", id)
+        .then(({ error }) => {
+          if (error) {
+            console.error("Could not remove the status page:", error)
+            toast({
+              title: "Status page may still be live",
+              description: "The company was deleted, but its shared link could not be turned off.",
+              variant: "destructive",
+            })
+          }
+        })
 
       toast({
         title: "Success",
@@ -222,7 +184,6 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         }
         return business
       })
-      saveBusinesses(updated)
       return updated
     })
   }
@@ -240,24 +201,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         }
         return business
       })
-      saveBusinesses(updated)
       return updated
     })
-  }
-
-  const refreshBusinesses = () => {
-    setIsLoading(true)
-    try {
-      const savedBusinesses = localStorage.getItem("macrum_businesses")
-      if (savedBusinesses) {
-        const parsedBusinesses = JSON.parse(savedBusinesses)
-        setBusinesses(parsedBusinesses)
-      }
-    } catch (error) {
-      console.error("Failed to refresh businesses:", error)
-    } finally {
-      setIsLoading(false)
-    }
   }
 
   return (
@@ -271,7 +216,6 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         deleteBusiness,
         incrementProjectCount,
         decrementProjectCount,
-        refreshBusinesses,
       }}
     >
       {children}

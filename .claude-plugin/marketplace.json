@@ -1,0 +1,12 @@
+{
+  "name": "macrum",
+  "owner": { "name": "Macrum" },
+  "description": "Skills for working on your Macrum account with Claude.",
+  "plugins": [
+    {
+      "name": "macrum",
+      "source": "./plugin/macrum",
+      "description": "Run your Macrum agent team, plan projects, review the week and write client updates."
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 import { addDays, addMonths, addWeeks, isBefore, startOfDay } from "date-fns"
 import { parseDate } from "@/lib/sides"
+import { generateId } from "@/lib/utils"
+import type { Task } from "@/context/task-context"
 
 export type Repeat = "daily" | "weekly" | "monthly"
 export const REPEAT_LABELS: Record<Repeat, string> = {
@@ -21,6 +23,39 @@ export function nextDueDate(dueDate: string | undefined, repeat: Repeat, now = n
   let step = 1
   while (isBefore(STEP[repeat](base, step), tomorrow)) step++
   return STEP[repeat](base, step).toISOString()
+}
+
+/**
+ * Works out what a change to a task means. Finishing a repeating task creates the next one;
+ * reopening it (e.g. ticked by mistake) removes that next one, unless work on it has started.
+ */
+export function applyTaskChange(existing: Task, updates: Partial<Task>): { updated: Task; next: Task | null; undoId?: string } {
+  const now = new Date().toISOString()
+  const updated: Task = {
+    ...existing,
+    ...updates,
+    dependsOn: updates.dependsOn?.filter(Boolean) || existing.dependsOn,
+    updatedAt: now,
+  }
+  let next: Task | null = null
+  let undoId: string | undefined
+  if (updated.status === "completed" && existing.status !== "completed" && updated.repeat) {
+    next = {
+      ...updated,
+      id: generateId(),
+      status: "todo",
+      dueDate: nextDueDate(updated.dueDate, updated.repeat),
+      nextTaskId: undefined,
+      createdAt: now,
+      updatedAt: now,
+    }
+    updated.nextTaskId = next.id
+  }
+  if (updated.status !== "completed" && existing.status === "completed") {
+    undoId = existing.nextTaskId
+    updated.nextTaskId = undefined
+  }
+  return { updated, next, undoId }
 }
 
 export type DueBucket = "overdue" | "today" | "week" | "later" | "none" | "done"
