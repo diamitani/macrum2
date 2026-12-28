@@ -39,7 +39,8 @@ Every entity context follows the same shape:
 
 Known keys (all `macrum_` prefixed, all lowercase snake):
 `macrum_auth`, `macrum_user`, `macrum_businesses`, `macrum_projects`,
-`macrum_clients`, `macrum_tasks`, `macrum_deals`, `macrum_notes`.
+`macrum_clients`, `macrum_tasks`, `macrum_deals`, `macrum_notes`,
+`macrum_content_drafts`.
 
 ## Two sides: Portfolio and Clients
 - Both are `Business` records. `side` ("portfolio" | "client", missing = portfolio)

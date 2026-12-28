@@ -9,6 +9,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  outputFileTracingIncludes: {
+    "/api/ai/content-creator": ["./skills/marketing/**/*", "./agents/content-creator/**/*"],
+  },
 }
 
 export default nextConfig

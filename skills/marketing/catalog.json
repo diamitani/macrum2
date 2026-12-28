@@ -1,0 +1,458 @@
+{
+  "brand": "6thagent",
+  "version": "1.0.0",
+  "status": "draft",
+  "skill_count": 15,
+  "marketing_corpus_count": 170,
+  "skills": [
+    {
+      "slug": "marketing-viral-clip-selection",
+      "name": "Marketing viral clip selection",
+      "description": "Use when finding and cutting standalone 15 to 45 second TikTok, Reels, and Shorts clips from long videos, interviews, podcasts, or lessons.",
+      "path": "skills/marketing/marketing-viral-clip-selection/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "content-creator",
+        "video-producer",
+        "social-media-manager"
+      ],
+      "tags": [
+        "video",
+        "clipping",
+        "short-form"
+      ],
+      "jd_count": 16,
+      "company_count": 15,
+      "company_segments": {
+        "startup": 5,
+        "unknown": 11
+      }
+    },
+    {
+      "slug": "marketing-short-form-hooks",
+      "name": "Marketing short-form hooks",
+      "description": "Use when writing and testing opening hooks that combine a visual, a spoken line, and on-screen text within the first two seconds of a short video.",
+      "path": "skills/marketing/marketing-short-form-hooks/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "content-creator",
+        "video-producer",
+        "social-media-manager"
+      ],
+      "tags": [
+        "hooks",
+        "short-form",
+        "copywriting"
+      ],
+      "jd_count": 31,
+      "company_count": 23,
+      "company_segments": {
+        "startup": 7,
+        "unknown": 24
+      }
+    },
+    {
+      "slug": "marketing-vertical-video-editing",
+      "name": "Marketing vertical video editing",
+      "description": "Use when turning a script or selected clip into a captioned vertical video with retention pacing, B-roll, and screen demonstrations.",
+      "path": "skills/marketing/marketing-vertical-video-editing/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "video-producer",
+        "content-creator"
+      ],
+      "tags": [
+        "video",
+        "editing",
+        "captions",
+        "b-roll"
+      ],
+      "jd_count": 12,
+      "company_count": 6,
+      "company_segments": {
+        "startup": 1,
+        "unknown": 11
+      }
+    },
+    {
+      "slug": "marketing-comedy-skits-parodies",
+      "name": "Marketing comedy skits and parodies",
+      "description": "Use when writing original comedic skits, parodies, and exaggerated industry scenarios for short-form video.",
+      "path": "skills/marketing/marketing-comedy-skits-parodies/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "content-creator",
+        "social-media-manager",
+        "video-producer"
+      ],
+      "tags": [
+        "comedy",
+        "skits",
+        "parody"
+      ],
+      "jd_count": 8,
+      "company_count": 8,
+      "company_segments": {
+        "startup": 2,
+        "unknown": 6
+      }
+    },
+    {
+      "slug": "marketing-meme-relatable-content",
+      "name": "Marketing memes and relatable content",
+      "description": "Use when creating original memes, contrast posts, and saveable carousels that invite shares and comments.",
+      "path": "skills/marketing/marketing-meme-relatable-content/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "social-media-manager",
+        "content-creator"
+      ],
+      "tags": [
+        "memes",
+        "carousels",
+        "engagement"
+      ],
+      "jd_count": 15,
+      "company_count": 14,
+      "company_segments": {
+        "startup": 3,
+        "unknown": 12
+      }
+    },
+    {
+      "slug": "marketing-direct-response-video",
+      "name": "Marketing direct-response video",
+      "description": "Use when scripting a short video that addresses one audience problem and asks for one measurable next step.",
+      "path": "skills/marketing/marketing-direct-response-video/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "content-creator",
+        "growth-marketer",
+        "video-producer"
+      ],
+      "tags": [
+        "direct-response",
+        "conversion",
+        "video"
+      ],
+      "jd_count": 83,
+      "company_count": 73,
+      "company_segments": {
+        "startup": 10,
+        "unknown": 73
+      }
+    },
+    {
+      "slug": "marketing-comment-to-dm-lead-magnets",
+      "name": "Marketing comment-to-DM lead magnets",
+      "description": "Use when planning a useful free resource that viewers can request by commenting a keyword, with matching public replies and private delivery drafts.",
+      "path": "skills/marketing/marketing-comment-to-dm-lead-magnets/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "growth-marketer",
+        "social-media-manager",
+        "content-creator"
+      ],
+      "tags": [
+        "lead-generation",
+        "dm",
+        "conversion"
+      ],
+      "jd_count": 37,
+      "company_count": 36,
+      "company_segments": {
+        "startup": 1,
+        "unknown": 36
+      }
+    },
+    {
+      "slug": "marketing-community-value-content",
+      "name": "Marketing community value content",
+      "description": "Use when drafting helpful posts and replies for Facebook groups, Reddit communities, Discord servers, and similar online communities.",
+      "path": "skills/marketing/marketing-community-value-content/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "community-manager",
+        "social-media-manager"
+      ],
+      "tags": [
+        "community",
+        "organic",
+        "facebook",
+        "reddit",
+        "discord"
+      ],
+      "jd_count": 19,
+      "company_count": 18,
+      "company_segments": {
+        "startup": 3,
+        "unknown": 16
+      }
+    },
+    {
+      "slug": "marketing-content-paired-outreach",
+      "name": "Marketing content-paired outreach",
+      "description": "Use when turning a piece of content into personalized DM and email drafts for relevant prospects or partners.",
+      "path": "skills/marketing/marketing-content-paired-outreach/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "content-creator",
+        "social-media-manager",
+        "sdr-bdr",
+        "growth-marketer"
+      ],
+      "tags": [
+        "outreach",
+        "dm",
+        "email"
+      ],
+      "jd_count": 70,
+      "company_count": 59,
+      "company_segments": {
+        "startup": 10,
+        "unknown": 60
+      }
+    },
+    {
+      "slug": "marketing-cross-platform-repurposing",
+      "name": "Marketing cross-platform repurposing",
+      "description": "Use when adapting one source video, article, lesson, or conversation into native content for several platforms.",
+      "path": "skills/marketing/marketing-cross-platform-repurposing/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "content-creator",
+        "social-media-manager",
+        "cmo"
+      ],
+      "tags": [
+        "repurposing",
+        "distribution",
+        "multi-platform"
+      ],
+      "jd_count": 39,
+      "company_count": 35,
+      "company_segments": {
+        "startup": 5,
+        "unknown": 34
+      }
+    },
+    {
+      "slug": "marketing-trend-adaptation",
+      "name": "Marketing trend adaptation",
+      "description": "Use when evaluating current trends, sounds, formats, or industry conversations and adapting suitable ones into original brand content.",
+      "path": "skills/marketing/marketing-trend-adaptation/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "social-media-manager",
+        "content-creator",
+        "cmo"
+      ],
+      "tags": [
+        "trends",
+        "research",
+        "social-media"
+      ],
+      "jd_count": 10,
+      "company_count": 10,
+      "company_segments": {
+        "unknown": 10
+      }
+    },
+    {
+      "slug": "marketing-creator-persona-voice",
+      "name": "Marketing creator persona and voice",
+      "description": "Use when defining or applying a consistent creator persona, speaking style, and visual identity across content.",
+      "path": "skills/marketing/marketing-creator-persona-voice/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "content-creator",
+        "cmo",
+        "social-media-manager"
+      ],
+      "tags": [
+        "brand",
+        "voice",
+        "creator-persona"
+      ],
+      "jd_count": 80,
+      "company_count": 64,
+      "company_segments": {
+        "startup": 13,
+        "unknown": 67
+      }
+    },
+    {
+      "slug": "marketing-daily-content-calendar",
+      "name": "Marketing daily content calendar",
+      "description": "Use when planning a daily or weekly content calendar and assembling a coordinated package of content drafts for approval.",
+      "path": "skills/marketing/marketing-daily-content-calendar/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "cmo",
+        "social-media-manager",
+        "content-creator"
+      ],
+      "tags": [
+        "calendar",
+        "operations",
+        "planning"
+      ],
+      "jd_count": 56,
+      "company_count": 54,
+      "company_segments": {
+        "startup": 3,
+        "unknown": 53
+      }
+    },
+    {
+      "slug": "marketing-content-performance-loop",
+      "name": "Marketing content performance loop",
+      "description": "Use when reviewing content results and deciding what to repeat, change, or stop in the next content cycle.",
+      "path": "skills/marketing/marketing-content-performance-loop/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "cmo",
+        "growth-marketer",
+        "social-media-manager"
+      ],
+      "tags": [
+        "analytics",
+        "experiments",
+        "reporting"
+      ],
+      "jd_count": 90,
+      "company_count": 77,
+      "company_segments": {
+        "startup": 10,
+        "unknown": 80
+      }
+    },
+    {
+      "slug": "marketing-content-review-approval",
+      "name": "Marketing content review and approval",
+      "description": "Use when checking a finished content package for accuracy, rights, brand fit, accessibility, and approval readiness.",
+      "path": "skills/marketing/marketing-content-review-approval/SKILL.md",
+      "brand": "6thagent",
+      "version": "1.0.0",
+      "function": "marketing",
+      "status": "draft",
+      "roles": [
+        "cmo",
+        "social-media-manager",
+        "content-creator"
+      ],
+      "tags": [
+        "quality",
+        "approval",
+        "operations"
+      ],
+      "jd_count": 13,
+      "company_count": 12,
+      "company_segments": {
+        "startup": 3,
+        "unknown": 10
+      }
+    }
+  ],
+  "role_mappings": {
+    "cmo": [
+      "marketing-cross-platform-repurposing",
+      "marketing-trend-adaptation",
+      "marketing-creator-persona-voice",
+      "marketing-daily-content-calendar",
+      "marketing-content-performance-loop",
+      "marketing-content-review-approval"
+    ],
+    "community-manager": [
+      "marketing-community-value-content"
+    ],
+    "content-creator": [
+      "marketing-viral-clip-selection",
+      "marketing-short-form-hooks",
+      "marketing-vertical-video-editing",
+      "marketing-comedy-skits-parodies",
+      "marketing-meme-relatable-content",
+      "marketing-direct-response-video",
+      "marketing-comment-to-dm-lead-magnets",
+      "marketing-content-paired-outreach",
+      "marketing-cross-platform-repurposing",
+      "marketing-trend-adaptation",
+      "marketing-creator-persona-voice",
+      "marketing-daily-content-calendar",
+      "marketing-content-review-approval"
+    ],
+    "growth-marketer": [
+      "marketing-direct-response-video",
+      "marketing-comment-to-dm-lead-magnets",
+      "marketing-content-paired-outreach",
+      "marketing-content-performance-loop"
+    ],
+    "sdr-bdr": [
+      "marketing-content-paired-outreach"
+    ],
+    "social-media-manager": [
+      "marketing-viral-clip-selection",
+      "marketing-short-form-hooks",
+      "marketing-comedy-skits-parodies",
+      "marketing-meme-relatable-content",
+      "marketing-comment-to-dm-lead-magnets",
+      "marketing-community-value-content",
+      "marketing-content-paired-outreach",
+      "marketing-cross-platform-repurposing",
+      "marketing-trend-adaptation",
+      "marketing-creator-persona-voice",
+      "marketing-daily-content-calendar",
+      "marketing-content-performance-loop",
+      "marketing-content-review-approval"
+    ],
+    "video-producer": [
+      "marketing-viral-clip-selection",
+      "marketing-short-form-hooks",
+      "marketing-vertical-video-editing",
+      "marketing-comedy-skits-parodies",
+      "marketing-direct-response-video"
+    ]
+  }
+}
