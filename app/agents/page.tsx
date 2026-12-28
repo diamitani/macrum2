@@ -5,6 +5,7 @@ import Link from "next/link"
 import { RefreshCw } from "lucide-react"
 import { ApprovalCard, WorkHistoryRow } from "@/components/agents/approvals"
 import { CompanyTeam } from "@/components/agents/company-team"
+import { NpaoAgentCard } from "@/components/npao/npao-agent-card"
 import { CompanySelect } from "@/components/company-select"
 import { Button } from "@/components/ui/button"
 import { useAgents } from "@/context/agent-context"
@@ -59,6 +60,8 @@ export default function AgentsPage() {
           </div>
         </section>
       )}
+
+      <NpaoAgentCard />
 
       {SIDE_KEYS.map((side) => {
         const companies = staffed.filter((b) => sideOf(b) === side)

@@ -5,6 +5,8 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
 import { Check, ChevronRight, Link2, Trash, X } from "lucide-react"
+import { AfterField, PlannedField } from "@/components/tasks/plan-fields"
+import { NpaoSelect, TimeSelect } from "@/components/npao/npao-fields"
 import { AddRow, DueField, PriorityField, StatusField, TextField, WhoField, useOpenTask } from "@/components/tasks/fields"
 import {
   AlertDialog,
@@ -21,6 +23,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "@/components/ui/use-toast"
 import { useAgents } from "@/context/agent-context"
 import { useBusinesses } from "@/context/business-context"
+import { usePlanner } from "@/context/planner-context"
 import { useProjects } from "@/context/project-context"
 import { useTasks, type Task } from "@/context/task-context"
 import { REPEAT_LABELS, ancestors, descendants, taskTree, type Repeat } from "@/lib/tasks"
@@ -84,6 +87,7 @@ function TaskDetail({ task }: { task: Task }) {
   const { projects, getProject } = useProjects()
   const { getBusiness } = useBusinesses()
   const { work } = useAgents()
+  const { guesses } = usePlanner()
   const openTask = useOpenTask()
   const [confirming, setConfirming] = useState(false)
 
@@ -94,6 +98,8 @@ function TaskDetail({ task }: { task: Task }) {
   const partsDone = parts.filter((t) => t.status === "completed").length
   const below = descendants(tasks, task.id).length
   const done = task.status === "completed"
+  const guess = guesses.get(task.id)
+  const hasOpenParts = parts.some((t) => t.status !== "completed")
   const latestWork = work.find((w) => w.taskId === task.id)
   const crumb = "max-w-[9rem] truncate rounded hover:text-foreground hover:underline"
 
@@ -177,6 +183,47 @@ function TaskDetail({ task }: { task: Task }) {
           <dd>
             <PriorityField task={task} className="w-full" />
           </dd>
+          {!done && guess && (
+            <>
+              <dt className="text-muted-foreground">NPAO</dt>
+              <dd className="flex items-center gap-2">
+                <NpaoSelect
+                  label="NPAO category"
+                  value={task.npao ?? guess.category}
+                  onChange={(npao) => void updateTask(task.id, { npao }, true)}
+                  className="border-transparent bg-transparent hover:border-input"
+                />
+                {!task.npao && (
+                  <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" title={guess.why} onClick={() => void updateTask(task.id, { npao: guess.category }, true)}>
+                    Guess. Keep it
+                  </Button>
+                )}
+              </dd>
+              {!hasOpenParts && !task.agentId && (
+                <>
+                  <dt className="text-muted-foreground">Time left</dt>
+                  <dd className="flex items-center gap-2">
+                    <TimeSelect
+                      label="Time left"
+                      value={task.minutes ?? guess.minutes}
+                      onChange={(minutes) => void updateTask(task.id, { minutes }, true)}
+                      className="border-transparent bg-transparent hover:border-input"
+                    />
+                    {!task.minutes && (
+                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => void updateTask(task.id, { minutes: guess.minutes }, true)}>
+                        Guess. Keep it
+                      </Button>
+                    )}
+                  </dd>
+                </>
+              )}
+              <dt className="self-start pt-1.5 text-muted-foreground">Comes after</dt>
+              <dd>
+                <AfterField task={task} />
+              </dd>
+              <PlannedField task={task} />
+            </>
+          )}
           <dt className="text-muted-foreground">Repeats</dt>
           <dd>
             <select

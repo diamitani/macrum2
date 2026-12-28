@@ -2,6 +2,8 @@ import { MAX_OUTPUT, agentBrief, type Agent, type Work } from "@/lib/agents"
 import { AgentError, type AgentStore } from "@/lib/agent-store"
 import { HEALTH, HEALTH_KEYS, currentHealth, needsAttention, type Health } from "@/lib/health"
 import { isOverdue, projectProgress, sideOf } from "@/lib/sides"
+import { NPAO, NPAO_KEYS, formatMinutes, guessAll, rankTasks, wouldLoop } from "@/lib/npao"
+import { goalStatus, waitingOn, type Goal } from "@/lib/planner"
 import { applyTaskChange, byDueThenPriority, copySubtasks, dueBucket } from "@/lib/tasks"
 import { generateId } from "@/lib/utils"
 import type { Business } from "@/context/business-context"
@@ -26,6 +28,19 @@ const AGENT = text("Agent name or id")
 const DUE = text("Due date as YYYY-MM-DD")
 const PRIORITIES = ["low", "medium", "high"] as const
 const TASK_STATUSES = ["todo", "in-progress", "in-review", "completed"] as const
+
+const CATEGORY = oneOf(NPAO_KEYS, `NPAO category. ${NPAO.map((c) => `${c.value}: ${c.hint}`).join(". ")}.`)
+const MINUTES = { type: "integer", minimum: 5, maximum: 6000, description: "Time still needed, in minutes" }
+const AFTER = text("Title or id of a task that has to be done first")
+
+function minutes(args: Args): number | undefined {
+  const value = args.minutes
+  if (value === undefined || value === null) return undefined
+  if (!Number.isInteger(value) || (value as number) < 5 || (value as number) > 6000) {
+    throw new AgentError("minutes must be a whole number from 5 to 6000.")
+  }
+  return value as number
+}
 
 function str(args: Args, name: string, max = 2000): string | undefined {
   const value = args[name]
@@ -84,6 +99,11 @@ const showTask = (task: Task, projects: Project[], agents: Agent[], tasks: Task[
   priority: task.priority,
   due: day(task.dueDate),
   overdue: dueBucket(task) === "overdue" || undefined,
+  category: task.npao,
+  minutes: task.minutes,
+  waits_for: task.dependsOn?.length
+    ? tasks.filter((t) => task.dependsOn!.includes(t.id) && t.status !== "completed").map((t) => t.title)
+    : undefined,
   project: projects.find((p) => p.id === task.projectId)?.name,
   agent: agents.find((a) => a.id === task.agentId)?.name,
   part_of: tasks.find((t) => t.id === task.parentId)?.title,
@@ -396,6 +416,9 @@ export const TOOLS: Record<string, Tool> = {
       priority: oneOf(PRIORITIES, "Default medium"),
       due: DUE,
       agent: AGENT,
+      category: CATEGORY,
+      minutes: MINUTES,
+      after: AFTER,
     },
     required: ["title"],
     run: async (store, args) => {
@@ -415,6 +438,7 @@ export const TOOLS: Record<string, Tool> = {
       const agentRef = str(args, "agent")
       const agent = agentRef ? findAgent(agents, agentRef) : undefined
       if (agent) checkCompany(agent, project)
+      const afterRef = str(args, "after")
       const now = new Date().toISOString()
       const task: Task = {
         id: generateId(),
@@ -426,7 +450,9 @@ export const TOOLS: Record<string, Tool> = {
         projectId: project.id,
         parentId: parent?.id,
         agentId: agent?.id,
-        dependsOn: [],
+        dependsOn: afterRef ? [findTask(tasks, afterRef).id] : [],
+        npao: pick(args, "category", NPAO_KEYS),
+        minutes: minutes(args),
         createdAt: now,
         updatedAt: now,
       }
@@ -446,6 +472,9 @@ export const TOOLS: Record<string, Tool> = {
       priority: oneOf(PRIORITIES, "New priority"),
       due: DUE,
       agent: AGENT,
+      category: CATEGORY,
+      minutes: MINUTES,
+      after: AFTER,
     },
     required: ["task"],
     run: async (store, args) => {
@@ -459,6 +488,11 @@ export const TOOLS: Record<string, Tool> = {
       const agent = agentRef ? findAgent(agents, agentRef) : undefined
       const project = projects.find((p) => p.id === task.projectId)
       if (agent && project) checkCompany(agent, project)
+      const afterRef = str(args, "after")
+      const after = afterRef ? findTask(tasks, afterRef) : undefined
+      if (after && wouldLoop(tasks, task.id, after.id)) {
+        throw new AgentError(`"${after.title}" already waits for "${task.title}".`)
+      }
       const updates: Partial<Task> = Object.fromEntries(
         Object.entries({
           title: str(args, "title", 200),
@@ -467,6 +501,9 @@ export const TOOLS: Record<string, Tool> = {
           priority: pick(args, "priority", PRIORITIES),
           dueDate: dueDate(args),
           agentId: agent?.id,
+          npao: pick(args, "category", NPAO_KEYS),
+          minutes: minutes(args),
+          dependsOn: after ? [...new Set([...(task.dependsOn ?? []), after.id])] : undefined,
         }).filter(([, value]) => value !== undefined),
       )
       if (Object.keys(updates).length === 0) throw new AgentError("Nothing to change.")
@@ -496,6 +533,88 @@ export const TOOLS: Record<string, Tool> = {
       }))
       await store.log("post_project_update", `${project.name}: ${HEALTH[health].label}`)
       return "Posted."
+    },
+  },
+  npao_overview: {
+    description:
+      "Start here to work as the NPAO agent. Lists the owner's own open tasks in the order to do them (Necessity, Anxiety, Priority, Opportunity, then score), which ones still have a guessed category or time, each goal with whether it will be met, and the time already planned. Correct guesses with update_task.",
+    properties: { company: COMPANY },
+    readOnly: true,
+    run: async (store, args) => {
+      const [companies, projects, tasks, goals, schedules] = await Promise.all([
+        store.list("business"),
+        store.list("project"),
+        store.list("task"),
+        store.list("goal"),
+        store.list("schedule"),
+      ])
+      const ref = str(args, "company")
+      const company = ref && findCompany(companies, ref)
+      const guesses = guessAll(tasks)
+      const ranked = rankTasks(tasks, projects)
+      const waiting = waitingOn(ranked, tasks)
+      const blocks = schedules[0]?.blocks ?? []
+      const now = new Date()
+      const shown = ranked.filter((r) => !company || projects.find((p) => p.id === r.task.projectId)?.businessId === company.id)
+      return {
+        order: shown.slice(0, 100).map(({ task, category, minutes, score }) => ({
+          id: task.id,
+          title: task.title,
+          project: projects.find((p) => p.id === task.projectId)?.name,
+          category,
+          category_is_a_guess: task.npao ? undefined : guesses.get(task.id)?.why,
+          minutes,
+          minutes_is_a_guess: task.minutes ? undefined : true,
+          score,
+          due: day(task.dueDate),
+          waits_for: waiting.get(task.id)?.title,
+          planned: blocks.filter((b) => b.taskId === task.id && new Date(b.end) > now).map((b) => `${b.start} to ${b.end}`),
+        })),
+        total: shown.length,
+        goals: goals.map((goal) => {
+          const status = goalStatus(goal, ranked, tasks, blocks, now)
+          return {
+            goal: goal.title,
+            deadline: day(goal.deadline),
+            tasks_done: `${status.done} of ${status.total}`,
+            work_left: formatMinutes(status.left),
+            not_planned_before_deadline: status.short > 0 ? formatMinutes(status.short) : undefined,
+            last_planned_block_ends: status.finish?.toISOString(),
+          }
+        }),
+        note: "Times are UTC. The plan itself is made in the app: Calendar, Plan my time. It uses the owner's calendar, which keys cannot read.",
+      }
+    },
+  },
+  add_goal: {
+    description: "Set a goal with a deadline. It is reached when every task in its projects is done. Ask the owner for the date.",
+    properties: {
+      title: text("The result, in a few words"),
+      deadline: text("YYYY-MM-DD"),
+      projects: { type: "array", items: { type: "string" }, description: "Project names or ids" },
+    },
+    required: ["title", "deadline", "projects"],
+    run: async (store, args) => {
+      const [projects, goals] = await Promise.all([store.list("project"), store.list("goal")])
+      const title = need(args, "title", 200)
+      if (goals.some((g) => g.title.toLowerCase() === title.toLowerCase())) throw new AgentError(`${title} already exists.`)
+      const deadline = dueDate({ due: need(args, "deadline") })!
+      if (!Array.isArray(args.projects) || args.projects.length === 0 || args.projects.length > 50) {
+        throw new AgentError("projects must list at least one project.")
+      }
+      const picked = args.projects.map((ref) => findProject(projects, String(ref)))
+      const now = new Date().toISOString()
+      const goal: Goal = {
+        id: generateId(),
+        title,
+        deadline,
+        projectIds: [...new Set(picked.map((p) => p.id))],
+        createdAt: now,
+        updatedAt: now,
+      }
+      await store.add("goal", goal)
+      await store.log("add_goal", title)
+      return { id: goal.id, title, deadline: day(deadline), projects: picked.map((p) => p.name) }
     },
   },
   weekly_brief: {

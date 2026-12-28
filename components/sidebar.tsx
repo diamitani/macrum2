@@ -57,6 +57,7 @@ const sections: NavigationSection[] = [
     items: [
       { name: "Dashboard", href: "/", icon: Home },
       { name: "Tasks", href: "/tasks", icon: CheckSquare },
+      { name: "Calendar", href: "/calendar", icon: Calendar },
       { name: "Agent team", href: "/agents", icon: Bot },
     ],
   },
@@ -84,7 +85,6 @@ const sections: NavigationSection[] = [
     items: [
       { name: "All projects", href: "/projects", icon: Layers },
       { name: "People", href: "/contacts", icon: Users },
-      { name: "Calendar", href: "/calendar", icon: Calendar },
       { name: "Notebook", href: "/notebook", icon: BookOpen },
       { name: "Twenty", href: "/twenty", icon: Network },
       { name: "Settings", href: "/settings", icon: Settings },
@@ -207,8 +207,6 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
               {section.side && !collapsed && <WorkspaceTree side={section.side} onNavigate={onNavigate} />}
               {section.items.filter((item) => item.href !== "/twenty" || twenty).map((item) => {
                 const isActive = pathname === item.href
-                const fullName =
-                  item.name
                 return (
                   <Button
                     key={item.href}
@@ -223,8 +221,8 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                     <Link
                       href={item.href}
                       onClick={onNavigate}
-                      title={collapsed ? fullName : undefined}
-                      aria-label={fullName}
+                      title={collapsed ? item.name : undefined}
+                      aria-label={item.name}
                       aria-current={isActive ? "page" : undefined}
                     >
                       <item.icon className={cn("h-4 w-4", !collapsed && "mr-2")} />

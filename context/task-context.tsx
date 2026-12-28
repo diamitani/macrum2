@@ -3,6 +3,7 @@
 import type React from "react"
 import { createContext, useContext, useCallback } from "react"
 import { generateId } from "@/lib/utils"
+import type { Npao } from "@/lib/npao"
 import { applyTaskChange, copySubtasks, descendants, type Repeat } from "@/lib/tasks"
 import { useCloudList } from "@/context/cloud-context"
 import { useProjects } from "@/context/project-context"
@@ -26,6 +27,10 @@ export interface Task {
   agentId?: string
   tags?: string[]
   dependsOn?: string[] // Array of task IDs this task depends on
+  /** What kind of work this is. Missing means the NPAO agent is still guessing. */
+  npao?: Npao
+  /** Time still needed, in minutes. Missing means the NPAO agent is still guessing. */
+  minutes?: number
   /** Finishing the task creates the next one. */
   repeat?: Repeat
   /** The task created when this repeating one was finished. */

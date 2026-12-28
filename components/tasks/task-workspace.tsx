@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAgents } from "@/context/agent-context"
 import { useBusinesses } from "@/context/business-context"
+import { usePlanner } from "@/context/planner-context"
 import { useProjects } from "@/context/project-context"
 import { useTasks, type Task } from "@/context/task-context"
 import { DUE_BUCKETS, PRIORITIES, STATUSES, ancestors, dueBucket, taskTree } from "@/lib/tasks"
+import { NPAO } from "@/lib/npao"
 import { cn } from "@/lib/utils"
 
-const GROUPINGS = { due: "Due date", status: "Status", priority: "Priority", project: "Project" } as const
+const GROUPINGS = { due: "Due date", status: "Status", npao: "NPAO", priority: "Priority", project: "Project" } as const
 type Grouping = keyof typeof GROUPINGS
 type View = "list" | "board"
 
@@ -52,6 +54,7 @@ export function TaskWorkspace({ projectId, companyId }: TaskWorkspaceProps) {
   const { projects } = useProjects()
   const { businesses } = useBusinesses()
   const { agents } = useAgents()
+  const { guesses } = usePlanner()
   const [view, setView] = useState<View>("list")
   const [grouping, setGrouping] = useState<Grouping>(projectId ? "status" : companyId ? "project" : "due")
   const [query, setQuery] = useState("")
@@ -123,6 +126,15 @@ export function TaskWorkspace({ projectId, companyId }: TaskWorkspaceProps) {
         preset: start && (key === "today" ? { ...start, dueDate: noon() } : key === "none" ? start : undefined),
       }))
     }
+    if (grouping === "npao") {
+      const open = top.filter((t) => t.status !== "completed")
+      return NPAO.map(({ value, label }) => ({
+        key: value,
+        label,
+        tasks: open.filter((t) => (t.npao ?? guesses.get(t.id)?.category) === value),
+        preset: start && { ...start, npao: value },
+      }))
+    }
     if (grouping === "priority") {
       return PRIORITIES.map(({ value, label }) => ({
         key: value,
@@ -153,7 +165,7 @@ export function TaskWorkspace({ projectId, companyId }: TaskWorkspaceProps) {
   })()
   // Empty groups are noise, except where one is the obvious place to type the next task.
   const useful = groups.filter(
-    (g) => g.tasks.length > 0 || (!filtering && g.preset && (["todo", "none", "medium"].includes(g.key) || (grouping === "project" && scope === "company"))),
+    (g) => g.tasks.length > 0 || (!filtering && g.preset && (["todo", "none", "medium", "priority"].includes(g.key) || (grouping === "project" && scope === "company"))),
   )
 
   return (

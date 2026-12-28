@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { ChevronDown, ChevronRight, Plus, Repeat } from "lucide-react"
 import { AddRow, DueField, PriorityField, StatusField, WhoField, useOpenTask } from "@/components/tasks/fields"
+import { NpaoLetter } from "@/components/npao/npao-fields"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useProjects } from "@/context/project-context"
 import { useTasks, type Task } from "@/context/task-context"
@@ -84,6 +85,7 @@ export function TaskTable({ groups, tasks, nested, showProject }: TaskTableProps
               </span>
               {context && <span className="block truncate text-xs text-muted-foreground">{context}</span>}
             </button>
+            {task.npao && !done && <NpaoLetter value={task.npao} />}
             {task.repeat && <Repeat className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Repeats" />}
             {allParts.length > 0 && (
               <span className="shrink-0 rounded bg-muted px-1.5 text-xs text-muted-foreground">

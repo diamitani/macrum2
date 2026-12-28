@@ -11,6 +11,7 @@ import { ClientProvider } from "@/context/client-context"
 import { TaskProvider } from "@/context/task-context"
 import { DealProvider } from "@/context/deal-context"
 import { AgentProvider } from "@/context/agent-context"
+import { PlannerProvider } from "@/context/planner-context"
 import { Toaster } from "@/components/ui/toaster"
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -24,7 +25,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 <ClientProvider>
                   <TaskProvider>
                     <DealProvider>
-                      <AgentProvider>{children}</AgentProvider>
+                      <AgentProvider>
+                        <PlannerProvider>{children}</PlannerProvider>
+                      </AgentProvider>
                     </DealProvider>
                   </TaskProvider>
                 </ClientProvider>

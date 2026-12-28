@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Agent, Work } from "@/lib/agents"
+import type { Goal, Schedule } from "@/lib/planner"
 import type { Business } from "@/context/business-context"
 import type { Project } from "@/context/project-context"
 import type { Task } from "@/context/task-context"
@@ -12,6 +13,8 @@ interface Shapes {
   task: Task
   agent: Agent
   work: Work
+  goal: Goal
+  schedule: Schedule
 }
 type AgentKind = keyof Shapes
 const PAGE = 1000

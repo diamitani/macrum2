@@ -1,5 +1,17 @@
 /** Everything a person saves is a record: one row in macrum_records per item, tagged with its kind. */
-export type Kind = "business" | "project" | "person" | "task" | "deal" | "note" | "expense" | "agent" | "work"
+export type Kind =
+  | "business"
+  | "project"
+  | "person"
+  | "task"
+  | "deal"
+  | "note"
+  | "expense"
+  | "agent"
+  | "work"
+  | "goal"
+  | "schedule"
+  | "calendar"
 
 /** Where each kind sits in backup files, and where it was kept in the browser before accounts existed. */
 export const LEGACY_KEYS: Record<Kind, string> = {
@@ -12,6 +24,9 @@ export const LEGACY_KEYS: Record<Kind, string> = {
   expense: "macrum_expenses",
   agent: "macrum_agents",
   work: "macrum_agent_work",
+  goal: "macrum_goals",
+  schedule: "macrum_schedule",
+  calendar: "macrum_calendar",
 }
 export const KINDS = Object.keys(LEGACY_KEYS) as Kind[]
 
@@ -29,6 +44,9 @@ export const emptyStore = (): Store => ({
   expense: [],
   agent: [],
   work: [],
+  goal: [],
+  schedule: [],
+  calendar: [],
 })
 
 /** Keeps only usable records from a backup file or old browser data. */
