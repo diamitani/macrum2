@@ -48,6 +48,7 @@ version with `VULNERABLE_NEXTJS_VERSION`.)
 - The database itself stops a key from deleting, approving work, changing an agent, finishing
   an "ask" agent's task, or reading people, deals, notes and expenses. Keep it that way.
 - Claude skills for users live in `plugin/macrum`.
+- Google Analytics loads only in `app/marketing/layout.tsx`. Keep it off `/s/...`, whose addresses are secret.
 - Status pages (`/s/[token]`) show a frozen copy from `macrum_shares`, never live records.
 
 ## Two sides: Portfolio and Clients

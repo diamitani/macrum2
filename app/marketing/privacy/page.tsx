@@ -27,13 +27,16 @@ export default function PrivacyPage() {
         {
           title: "Companies that process it",
           body: [
-            "Supabase stores the database and logins. Vercel hosts the website. When you connect Claude, what it reads from Macrum goes to Anthropic under your own agreement with them.",
+            "Supabase stores the database and logins. Vercel hosts the website. Google measures visits to it. When you connect Claude, what it reads from Macrum goes to Anthropic under your own agreement with them.",
             "Your data is not sold and not used for advertising.",
           ],
         },
         {
           title: "Cookies and browser storage",
-          body: ["Macrum keeps your sign-in and a few display choices in your browser. There are no advertising trackers."],
+          body: [
+            "Macrum keeps your sign-in and a few display choices in your browser.",
+            "The public pages use Google Analytics to count visits. It sets its own cookies and tells Google which pages were opened during that visit, on what kind of device and from roughly where. It is never sent what you type into Macrum, and client status pages do not load it.",
+          ],
         },
         {
           title: "Taking it out or removing it",
