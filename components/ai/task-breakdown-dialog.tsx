@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { apiFetch } from "@/lib/api-fetch"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -52,7 +53,7 @@ export function TaskBreakdownDialog({
     setError(null)
     setNotConfigured(false)
     try {
-      const res = await fetch("/api/ai/breakdown", {
+      const res = await apiFetch("/api/ai/breakdown", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ brief, projectContext }),

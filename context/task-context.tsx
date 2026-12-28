@@ -1,10 +1,13 @@
 "use client"
 
 import type React from "react"
-import { createContext, useContext, useState, useEffect, useCallback } from "react"
+import { createContext, useContext, useCallback } from "react"
 import { generateId } from "@/lib/utils"
-import { nextDueDate, type Repeat } from "@/lib/tasks"
-import { toast } from "@/components/ui/use-toast" // Assuming useToast is available
+import type { Npao } from "@/lib/npao"
+import { applyTaskChange, copySubtasks, descendants, type Repeat } from "@/lib/tasks"
+import { useCloudList } from "@/context/cloud-context"
+import { useProjects } from "@/context/project-context"
+import { toast } from "@/components/ui/use-toast"
 
 export interface Task {
   id: string
@@ -16,10 +19,18 @@ export interface Task {
   createdAt: string
   updatedAt: string
   projectId: string // Ensure every task is linked to a project
+  /** The task this one is a part of. */
+  parentId?: string
   businessId?: string // Optional, if tasks can be directly linked or via project
   assignedTo?: string[] // User IDs
+  /** The agent this task belongs to, if it is not yours. */
+  agentId?: string
   tags?: string[]
   dependsOn?: string[] // Array of task IDs this task depends on
+  /** What kind of work this is. Missing means the NPAO agent is still guessing. */
+  npao?: Npao
+  /** Time still needed, in minutes. Missing means the NPAO agent is still guessing. */
+  minutes?: number
   /** Finishing the task creates the next one. */
   repeat?: Repeat
   /** The task created when this repeating one was finished. */
@@ -29,8 +40,10 @@ export interface Task {
 interface TaskContextType {
   tasks: Task[]
   isLoading: boolean
-  addTask: (taskData: Omit<Task, "id" | "createdAt" | "updatedAt">) => Promise<Task | null>
-  updateTask: (taskId: string, updates: Partial<Task>) => Promise<Task | null>
+  /** `quiet` skips the pop-up message, for edits the person can already see on screen. */
+  addTask: (taskData: Omit<Task, "id" | "createdAt" | "updatedAt">, quiet?: boolean) => Promise<Task | null>
+  updateTask: (taskId: string, updates: Partial<Task>, quiet?: boolean) => Promise<Task | null>
+  /** Also deletes its sub-tasks. */
   deleteTask: (taskId: string) => Promise<boolean>
   getTaskById: (taskId: string) => Task | undefined
   getTasksByProjectId: (projectId: string) => Task[]
@@ -41,48 +54,11 @@ interface TaskContextType {
 
 const TaskContext = createContext<TaskContextType | undefined>(undefined)
 
-const TASK_STORAGE_KEY = "macrum_tasks"
-
 export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [tasks, setTasks, isLoading] = useCloudList<Task>("task")
+  const { projects } = useProjects()
 
-  useEffect(() => {
-    try {
-      const storedTasks = localStorage.getItem(TASK_STORAGE_KEY)
-      if (storedTasks) {
-        setTasks(JSON.parse(storedTasks))
-      }
-    } catch (error) {
-      console.error("Failed to load tasks from localStorage:", error)
-      toast({
-        title: "Error",
-        description: "Could not load tasks. Your task data might be corrupted.",
-        variant: "destructive",
-      })
-      localStorage.removeItem(TASK_STORAGE_KEY) // Clear corrupted data
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!isLoading) {
-      // Only save if initial load is complete
-      try {
-        localStorage.setItem(TASK_STORAGE_KEY, JSON.stringify(tasks))
-      } catch (error) {
-        console.error("Failed to save tasks to localStorage:", error)
-        toast({
-          title: "Error",
-          description: "Could not save tasks. Please try again.",
-          variant: "destructive",
-        })
-      }
-    }
-  }, [tasks, isLoading])
-
-  const addTask = useCallback(async (taskData: Omit<Task, "id" | "createdAt" | "updatedAt">): Promise<Task | null> => {
+  const addTask = useCallback(async (taskData: Omit<Task, "id" | "createdAt" | "updatedAt">, quiet = false): Promise<Task | null> => {
     if (!taskData.projectId) {
       toast({ title: "Error", description: "Task must be associated with a project.", variant: "destructive" })
       return null
@@ -95,84 +71,91 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dependsOn: taskData.dependsOn?.filter((depId) => depId !== undefined && depId !== null) || [], // Ensure valid IDs
     }
     setTasks((prevTasks) => [...prevTasks, newTask])
-    toast({ title: "Success", description: `Task "${newTask.title}" created.` })
+    if (!quiet) toast({ title: "Success", description: `Task "${newTask.title}" created.` })
     return newTask
-  }, [])
+  }, [setTasks])
 
   const updateTask = useCallback(
-    async (taskId: string, updates: Partial<Task>): Promise<Task | null> => {
-      const existing = tasks.find((task) => task.id === taskId)
-      if (!existing) {
+    async (taskId: string, updates: Partial<Task>, quiet = false): Promise<Task | null> => {
+      const companyOf = (projectId: string) => projects.find((p) => p.id === projectId)?.businessId
+      let result: ReturnType<typeof applyTaskChange> | undefined
+      // Always works from the newest list, so two quick edits cannot undo each other.
+      setTasks((prev) => {
+        const existing = prev.find((task) => task.id === taskId)
+        if (!existing) return prev
+        const change = { ...updates }
+        const below = descendants(prev, taskId)
+        const moved = change.projectId !== undefined && change.projectId !== existing.projectId
+        const newCompany = moved && companyOf(change.projectId!) !== companyOf(existing.projectId)
+        if (moved) {
+          change.parentId = undefined
+          // Agents only work for their own company.
+          if (newCompany && !("agentId" in change)) change.agentId = undefined
+        }
+        result = applyTaskChange(existing, change)
+        const { updated, next, undoId } = result
+
+        // Reopening takes back the repeat it created, unless work on that one has started.
+        const undo = prev.find((task) => task.id === undoId)
+        const undoAll = undo ? [undo, ...descendants(prev, undo.id)] : []
+        const removed = new Set(undoAll.every((t) => t.status === "todo") ? undoAll.map((t) => t.id) : [])
+        const belowIds = new Set(below.map((task) => task.id))
+        const list = prev
+          .filter((task) => !removed.has(task.id))
+          .map((task) => {
+            if (task.id === taskId) return updated
+            if (!moved || !belowIds.has(task.id)) return task
+            return {
+              ...task,
+              projectId: updated.projectId,
+              agentId: newCompany ? undefined : task.agentId,
+              updatedAt: updated.updatedAt,
+            }
+          })
+        return next ? [...list, next, ...copySubtasks(list, updated, next)] : list
+      })
+      if (!result) {
         toast({ title: "Error", description: "Task not found for update.", variant: "destructive" })
         return null
       }
-      const now = new Date().toISOString()
-      const updated: Task = {
-        ...existing,
-        ...updates,
-        dependsOn: updates.dependsOn?.filter((depId) => depId !== undefined && depId !== null) || existing.dependsOn, // Ensure valid IDs
-        updatedAt: now,
+      const { updated, next } = result
+      if (next || !quiet) {
+        toast({
+          title: "Success",
+          description: next
+            ? `Done. Next "${updated.title}" is due ${new Date(next.dueDate!).toLocaleDateString()}.`
+            : `Task "${updated.title}" updated.`,
+        })
       }
-
-      const finished = updated.status === "completed" && existing.status !== "completed"
-      const reopened = updated.status !== "completed" && existing.status === "completed"
-
-      // Finishing a repeating task creates the next one.
-      let next: Task | null = null
-      if (finished && updated.repeat) {
-        next = {
-          ...updated,
-          id: generateId(),
-          status: "todo",
-          dueDate: nextDueDate(updated.dueDate, updated.repeat),
-          nextTaskId: undefined,
-          createdAt: now,
-          updatedAt: now,
-        }
-        updated.nextTaskId = next.id
-      }
-      // Reopening it (e.g. ticked by mistake) removes that next one, unless work on it has started.
-      const undoId = reopened ? existing.nextTaskId : undefined
-      if (reopened) updated.nextTaskId = undefined
-
-      setTasks((prevTasks) => {
-        const result = prevTasks
-          .filter((task) => !(undoId && task.id === undoId && task.status === "todo"))
-          .map((task) => (task.id === taskId ? updated : task))
-        return next ? [...result, next] : result
-      })
-      toast({
-        title: "Success",
-        description: next
-          ? `Done. Next "${updated.title}" is due ${new Date(next.dueDate!).toLocaleDateString()}.`
-          : `Task "${updated.title}" updated.`,
-      })
       return updated
     },
-    [tasks],
+    [projects, setTasks],
   )
 
   const deleteTask = useCallback(
     async (taskId: string): Promise<boolean> => {
-      const taskToDelete = tasks.find((t) => t.id === taskId)
-      if (!taskToDelete) {
+      let title: string | undefined
+      setTasks((prev) => {
+        const target = prev.find((task) => task.id === taskId)
+        if (!target) return prev
+        title = target.title
+        const gone = new Set([taskId, ...descendants(prev, taskId).map((task) => task.id)])
+        return prev
+          .filter((task) => !gone.has(task.id))
+          .map((task) =>
+            task.dependsOn?.some((id) => gone.has(id))
+              ? { ...task, dependsOn: task.dependsOn.filter((id) => !gone.has(id)) }
+              : task,
+          )
+      })
+      if (title === undefined) {
         toast({ title: "Error", description: "Task not found for deletion.", variant: "destructive" })
         return false
       }
-
-      setTasks((prevTasks) => {
-        // Remove the task itself
-        const remainingTasks = prevTasks.filter((task) => task.id !== taskId)
-        // Remove this task from other tasks' dependsOn arrays
-        return remainingTasks.map((task) => ({
-          ...task,
-          dependsOn: task.dependsOn?.filter((depId) => depId !== taskId) || [],
-        }))
-      })
-      toast({ title: "Success", description: `Task "${taskToDelete.title}" deleted.` })
+      toast({ title: "Success", description: `Task "${title}" deleted.` })
       return true
     },
-    [tasks],
+    [setTasks],
   )
 
   const getTaskById = useCallback((taskId: string) => tasks.find((task) => task.id === taskId), [tasks])

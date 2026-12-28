@@ -1,8 +1,9 @@
 "use client"
 
 import type React from "react"
-import { createContext, useContext, useState, useEffect, useCallback } from "react"
+import { createContext, useContext, useCallback } from "react"
 import { generateId } from "@/lib/utils"
+import { useCloudList } from "@/context/cloud-context"
 import { toast } from "@/components/ui/use-toast"
 import type { Deal, DealStage, DealActivity } from "@/types/deal"
 
@@ -19,46 +20,8 @@ interface DealContextType {
 
 const DealContext = createContext<DealContextType | undefined>(undefined)
 
-const DEAL_STORAGE_KEY = "macrum_deals"
-
 export const DealProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [deals, setDeals] = useState<Deal[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    try {
-      const storedDeals = localStorage.getItem(DEAL_STORAGE_KEY)
-      if (storedDeals) {
-        setDeals(JSON.parse(storedDeals))
-      }
-    } catch (error) {
-      console.error("Failed to load deals from localStorage:", error)
-      toast({
-        title: "Error",
-        description: "Could not load deals. Your deal data might be corrupted.",
-        variant: "destructive",
-      })
-      localStorage.removeItem(DEAL_STORAGE_KEY) // Clear corrupted data
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!isLoading) {
-      // Only save if initial load is complete
-      try {
-        localStorage.setItem(DEAL_STORAGE_KEY, JSON.stringify(deals))
-      } catch (error) {
-        console.error("Failed to save deals to localStorage:", error)
-        toast({
-          title: "Error",
-          description: "Could not save deals. Please try again.",
-          variant: "destructive",
-        })
-      }
-    }
-  }, [deals, isLoading])
+  const [deals, setDeals, isLoading] = useCloudList<Deal>("deal")
 
   const addDeal = useCallback(
     async (dealData: Omit<Deal, "id" | "createdAt" | "updatedAt" | "activities">): Promise<Deal | null> => {
@@ -77,7 +40,7 @@ export const DealProvider: React.FC<{ children: React.ReactNode }> = ({ children
       toast({ title: "Success", description: `Deal "${newDeal.name}" created.` })
       return newDeal
     },
-    [],
+    [setDeals],
   )
 
   const updateDeal = useCallback(async (dealId: string, updates: Partial<Deal>): Promise<Deal | null> => {
@@ -105,7 +68,7 @@ export const DealProvider: React.FC<{ children: React.ReactNode }> = ({ children
       toast({ title: "Error", description: "Deal not found for update.", variant: "destructive" })
       return null
     }
-  }, [])
+  }, [setDeals])
 
   const deleteDeal = useCallback(
     async (dealId: string): Promise<boolean> => {
@@ -118,7 +81,7 @@ export const DealProvider: React.FC<{ children: React.ReactNode }> = ({ children
       toast({ title: "Success", description: `Deal "${dealToDelete.name}" deleted.` })
       return true
     },
-    [deals],
+    [deals, setDeals],
   )
 
   const getDealById = useCallback((dealId: string) => deals.find((deal) => deal.id === dealId), [deals])
@@ -152,7 +115,7 @@ export const DealProvider: React.FC<{ children: React.ReactNode }> = ({ children
       )
       return activity
     },
-    [deals],
+    [deals, setDeals],
   )
 
   return (

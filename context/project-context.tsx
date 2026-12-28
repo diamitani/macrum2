@@ -1,7 +1,8 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { createContext, useContext, type ReactNode } from "react"
 import { toast } from "@/components/ui/use-toast"
+import { useCloud, useCloudList } from "@/context/cloud-context"
 import type { ProjectUpdate } from "@/lib/health"
 
 // Generate a simple ID function to avoid external dependencies
@@ -40,66 +41,13 @@ interface ProjectContextType {
   deleteProject: (id: string) => boolean
   incrementTaskCount: (projectId: string, completed?: boolean) => void
   decrementTaskCount: (projectId: string, completed?: boolean) => void
-  refreshProjects: () => void
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined)
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  // Load projects from localStorage on mount
-  useEffect(() => {
-    const loadProjects = () => {
-      try {
-        const savedProjects = localStorage.getItem("macrum_projects")
-        if (savedProjects) {
-          const parsedProjects = JSON.parse(savedProjects)
-          // Validate and sanitize the data
-          const validProjects = parsedProjects.filter(
-            (project: any) =>
-              project && typeof project === "object" && project.id && project.name && project.businessId,
-          )
-          setProjects(validProjects)
-        }
-      } catch (error) {
-        console.error("Failed to load projects from localStorage:", error)
-        // Clear corrupted data
-        localStorage.removeItem("macrum_projects")
-        toast({
-          title: "Data Recovery",
-          description: "Project data was corrupted and has been reset. Please recreate your projects.",
-          variant: "destructive",
-        })
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    loadProjects()
-  }, [])
-
-  // Save projects to localStorage with error handling
-  const saveProjects = (projectsToSave: Project[]) => {
-    try {
-      localStorage.setItem("macrum_projects", JSON.stringify(projectsToSave))
-    } catch (error) {
-      console.error("Failed to save projects to localStorage:", error)
-      toast({
-        title: "Save Error",
-        description: "Failed to save project data. Please try again.",
-        variant: "destructive",
-      })
-    }
-  }
-
-  // Save projects whenever they change
-  useEffect(() => {
-    if (!isLoading && projects.length >= 0) {
-      saveProjects(projects)
-    }
-  }, [projects, isLoading])
+  const [projects, setProjects, isLoading] = useCloudList<Project>("project")
+  const { setItems } = useCloud()
 
   const getProject = (id: string) => {
     return projects.find((project) => project.id === id)
@@ -126,7 +74,6 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
       setProjects((prev) => {
         const updated = [...prev, newProject]
-        saveProjects(updated)
         return updated
       })
 
@@ -163,7 +110,6 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
           }
           return project
         })
-        saveProjects(updated)
         return updated
       })
 
@@ -193,9 +139,12 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
       setProjects((prev) => {
         const updated = prev.filter((p) => p.id !== id)
-        saveProjects(updated)
         return updated
       })
+      // The confirmation says these go too.
+      const inProject = (item: object) => (item as { projectId?: string }).projectId === id
+      setItems("task", (prev) => prev.filter((item) => !inProject(item)))
+      setItems("expense", (prev) => prev.filter((item) => !inProject(item)))
 
       toast({
         title: "Success",
@@ -232,7 +181,6 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         }
         return project
       })
-      saveProjects(updated)
       return updated
     })
   }
@@ -255,24 +203,8 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         }
         return project
       })
-      saveProjects(updated)
       return updated
     })
-  }
-
-  const refreshProjects = () => {
-    setIsLoading(true)
-    try {
-      const savedProjects = localStorage.getItem("macrum_projects")
-      if (savedProjects) {
-        const parsedProjects = JSON.parse(savedProjects)
-        setProjects(parsedProjects)
-      }
-    } catch (error) {
-      console.error("Failed to refresh projects:", error)
-    } finally {
-      setIsLoading(false)
-    }
   }
 
   return (
@@ -287,7 +219,6 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         deleteProject,
         incrementTaskCount,
         decrementTaskCount,
-        refreshProjects,
       }}
     >
       {children}

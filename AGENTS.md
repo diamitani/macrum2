@@ -1,8 +1,7 @@
 # AGENTS.md — Macrum 2 repo-local operating notes
 
 ## Stack
-Next.js 15.5.25 + React 19 + Tailwind 3.4 + shadcn/ui. All data is
-client-side localStorage via React contexts (no database yet).
+Next.js 15.5.25 + React 19 + Tailwind 3.4 + shadcn/ui, Supabase for logins and data.
 (Bumped 15.2.4 → 15.5.25 on 2026-09-18: Vercel blocks builds of the older
 version with `VULNERABLE_NEXTJS_VERSION`.)
 
@@ -29,26 +28,40 @@ version with `VULNERABLE_NEXTJS_VERSION`.)
 - `next.config.mjs` sets `typescript.ignoreBuildErrors: true` — fix TS errors
   anyway; the build gate must be genuinely clean, not skipped.
 
-## localStorage store pattern (see `context/task-context.tsx`)
-Every entity context follows the same shape:
-- `const <NAME>_STORAGE_KEY = "macrum_<entity>"`
-- Load once on mount inside `useEffect` (JSON.parse, try/catch; toast + clear on corruption).
-- Persist on change in a second `useEffect`, gated on `!isLoading`.
-- Async CRUD fns with `useCallback`; toasts on success/failure via `@/components/ui/use-toast`.
-- IDs via `generateId()` from `@/lib/utils`.
+## Data and logins
+- Supabase project "Master" is SHARED with other live products. Macrum's tables are the
+  ones named `macrum_*` in `public`. Never touch anything else there, and never change
+  its shared auth settings.
+- Every item is one row in `macrum_records` (`kind` + `id` + `data`). Kinds are in `lib/records.ts`.
+  A new kind also needs a migration: the database checks the list.
+- `context/cloud-context.tsx` loads the account, saves only what changed, and retries.
+  Entity contexts use `useCloudList("task")` like `useState`. IDs come from `generateId()`.
+- Row rules, not app code, decide who sees what. Migrations are in `supabase/migrations`
+  and are already applied. After a schema change, run the Supabase security advisor and
+  test with two accounts.
+- Backup files use the old `macrum_*` key names (`LEGACY_KEYS`) so earlier backups still import.
 
-Known keys (all `macrum_` prefixed, all lowercase snake):
-`macrum_auth`, `macrum_user`, `macrum_businesses`, `macrum_projects`,
-`macrum_clients`, `macrum_tasks`, `macrum_deals`, `macrum_notes`.
+## Agents and MCP
+- An agent is a record: role, instructions, `autonomy` ("ask" or "auto"), status. Logic: `lib/agents.ts`.
+- `/api/mcp` (tools in `lib/agent-tools.ts`, database access in `lib/agent-store.ts`) uses the
+  person's agent key, sent to the database as `x-macrum-key`. There is no admin key anywhere.
+- The database itself stops a key from deleting, approving work, changing an agent, finishing
+  an "ask" agent's task, or reading people, deals, notes and expenses. Keep it that way.
+- Claude skills for users live in `plugin/macrum`.
+- Google Analytics loads only in `app/marketing/layout.tsx`. Keep it off `/s/...`, whose addresses are secret.
+- Status pages (`/s/[token]`) show a frozen copy from `macrum_shares`, never live records.
 
 ## Two sides: Portfolio and Clients
 - Both are `Business` records. `side` ("portfolio" | "client", missing = portfolio)
   picks the section; `group` is a free-text heading. All side logic is in `lib/sides.ts`.
 - Lists: `/portfolio`, `/clients` (+ `/projects` under each), both rendered by
   `components/company-section.tsx`. Detail pages are shared: `/businesses/[id]`.
-- `macrum_clients` holds PEOPLE, shown at `/contacts`. It is not the Clients section.
+- Kind `person` is shown at `/contacts`. It is not the Clients section.
 - Project health (`lib/health.ts`): updates live on the project as `updates`, newest first.
-- Tasks: due-date sections and repeats in `lib/tasks.ts`, one-line entry in `lib/quick-add.ts`.
+- Tasks: rules (sub-tasks, repeats, due-date sections) in `lib/tasks.ts`, one-line entry in `lib/quick-add.ts`.
+- A sub-task is a task with a `parentId`. Always read them through `taskTree`, which survives missing parents and loops.
+- `components/tasks/task-workspace.tsx` is the one task view for all tasks, a company and a project.
+  Any page can open a task in the side panel with `useOpenTask()`; it sits in the address as `?task=id`.
 - The app is light by default (`app/providers.tsx`).
 - This repo is public. Never commit client names or records; load them through
   Settings, Import backup.
@@ -57,19 +70,7 @@ Known keys (all `macrum_` prefixed, all lowercase snake):
 - ALL Twenty/AI keys are SERVER-SIDE ONLY. Never use a `NEXT_PUBLIC_` prefix
   for a secret; only server code (`app/api/*`, server actions) may read them.
 - `.env.local` is gitignored; `.env.example` holds variable NAMES only.
-- Required names: `TWENTY_API_KEY`, `TWENTY_API_URL`, `AI_API_KEY`,
-  `AI_API_BASE_URL`, `AI_MODEL`. The app degrades gracefully without AI keys.
-
-## File ownership (sibling agents — do NOT edit their files)
-`app/providers.tsx`, `components/sidebar.tsx`, `app/tasks/*`, `app/deals/*`,
-`app/twenty/*`, `app/api/*`, `context/deal-context.tsx`,
-`components/*kanban*`, `components/*board*`, `components/twenty*`, `components/ai*`.
-Bug-fixes in `page.tsx`/`components`/`lib`/`types` are OK; no new features.
-
-## Git push flow (NOT done by build agents)
-- No local git repo in this directory. The final push is done by a later agent
-  via `~/workspace/github-helpers/tree_sync.py` (syncs exact tree as one commit,
-  then moves the ref and verifies with a recursive-tree diff).
-- When using the github helpers yourself: read `~/workspace/skills/github/SKILL.md`
-  FIRST; use `~/workspace/skills/github/bin/ghapi.py` with the stored
-  `custom.github` credential. NEVER raw tokens, NEVER print token values.
+- `requireOwner` guards every route that spends AI credits or reads Twenty. Anyone can sign up,
+  so a new route like that must call it first. Set `OWNER_EMAILS` before the keys.
+- The Supabase URL and publishable key in `lib/supabase.ts` are public by design. A
+  `service_role` or secret key must never be added.

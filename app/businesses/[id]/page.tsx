@@ -6,9 +6,11 @@ import { useParams, useRouter, notFound, useSearchParams } from "next/navigation
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { TaskWorkspace } from "@/components/tasks/task-workspace"
 import { ProjectList } from "@/components/project-list"
+import { CompanyTeam } from "@/components/agents/company-team"
+import { StatusPagePublisher } from "@/components/status-page-publisher"
 import { ExpenseList } from "@/components/expense-list"
-import { AssetManager } from "@/components/asset-manager"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,12 +47,12 @@ export default function BusinessPage() {
   const business = getBusiness(id)
 
   // Handle tab from URL parameters
+  const tab = searchParams.get("tab")
   useEffect(() => {
-    const tab = searchParams.get("tab")
-    if (tab && ["projects", "expenses", "assets", "contacts", "settings"].includes(tab)) {
+    if (tab && ["projects", "tasks", "team", "status", "expenses", "contacts", "settings"].includes(tab)) {
       setActiveTab(tab)
     }
-  }, [searchParams])
+  }, [tab])
 
   // Show loading state
   if (isLoading) {
@@ -241,10 +243,12 @@ export default function BusinessPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="projects">Projects</TabsTrigger>
+          <TabsTrigger value="tasks">Tasks</TabsTrigger>
+          <TabsTrigger value="team">Agent team</TabsTrigger>
+          <TabsTrigger value="status">Status page</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
-          <TabsTrigger value="assets">Assets</TabsTrigger>
           <TabsTrigger value="contacts">People</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
@@ -260,11 +264,17 @@ export default function BusinessPage() {
           </div>
           <ProjectList businessId={business.id} />
         </TabsContent>
+        <TabsContent value="tasks" className="mt-6">
+          <TaskWorkspace companyId={business.id} />
+        </TabsContent>
+        <TabsContent value="team" className="mt-6">
+          <CompanyTeam company={business} />
+        </TabsContent>
+        <TabsContent value="status" className="mt-6">
+          <StatusPagePublisher company={business} />
+        </TabsContent>
         <TabsContent value="expenses" className="mt-6">
           <ExpenseList businessId={business.id} />
-        </TabsContent>
-        <TabsContent value="assets" className="mt-6">
-          <AssetManager businessId={business.id} />
         </TabsContent>
         <TabsContent value="contacts" className="mt-6">
           <div className="mb-4 flex items-center justify-between">

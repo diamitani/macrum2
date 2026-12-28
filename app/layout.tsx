@@ -1,12 +1,11 @@
-import Script from "next/script";
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
+import { Schibsted_Grotesk } from "next/font/google"
 import "./globals.css"
 import { ConditionalLayout } from "@/components/conditional-layout"
 import { Providers } from "./providers"
 
-const inter = Inter({ subsets: ["latin"] })
+const font = Schibsted_Grotesk({ subsets: ["latin"] })
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -15,10 +14,9 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: "Macrum - Project Management for Multi-Business Portfolios",
-  description:
-    "Manage projects across multiple businesses, freelance clients, and ventures with Macrum's unified dashboard.",
-  generator: "Macrum CRM System",
+  metadataBase: new URL("https://macrum.vercel.app"),
+  title: { default: "Macrum", template: "%s | Macrum" },
+  description: "Projects, tasks and AI agents for the companies you own and the clients you work for.",
 }
 
 export default function RootLayout({
@@ -28,14 +26,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={font.className}>
         <Providers>
           <ConditionalLayout>
             {children}
           </ConditionalLayout>
         </Providers>
-        <Script src="https://www.googletagmanager.com/gtag/js?id=G-8YWZKXFX1H" strategy="afterInteractive" />
-        <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-8YWZKXFX1H');`}</Script>
       </body>
     </html>
   )

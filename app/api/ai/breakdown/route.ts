@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server"
+import { requireOwner } from "@/lib/require-owner"
 import {
   aiConfig,
   aiNotConfiguredResponse,
@@ -19,6 +20,8 @@ interface BreakdownTask {
 const SCHEMA_HINT = `{"tasks":[{"title":"string","priority":"low|medium|high","dueOffsetDays":0}]}`
 
 export async function POST(req: NextRequest) {
+  const denied = await requireOwner(req)
+  if (denied) return denied
   if (!aiConfig().configured) {
     return aiNotConfiguredResponse()
   }

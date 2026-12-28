@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
+import { apiFetch } from "@/lib/api-fetch"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -55,7 +56,7 @@ export default function TwentyPage() {
     setIsPulling(true)
     setError(null)
     try {
-      const res = await fetch("/api/twenty/pull", {
+      const res = await apiFetch("/api/twenty/pull", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, limit: 100 }),

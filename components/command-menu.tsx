@@ -19,6 +19,7 @@ import { REPEAT_LABELS } from "@/lib/tasks"
 
 const PAGES = [
   { name: "Dashboard", href: "/" },
+  { name: "Agent team", href: "/agents" },
   { name: "Portfolio companies", href: "/portfolio" },
   { name: "Portfolio projects", href: "/portfolio/projects" },
   { name: "Client companies", href: "/clients" },
@@ -133,7 +134,7 @@ function Search({ text, onTextChange, onDone, onAddTask }: PanelProps & { onAddT
                 {tasks
                   .filter((t) => t.status !== "completed")
                   .map((t) => (
-                    <CommandItem key={t.id} value={t.id} keywords={[t.title]} onSelect={() => go(`/projects/${t.projectId}`)}>
+                    <CommandItem key={t.id} value={t.id} keywords={[t.title]} onSelect={() => go(`/projects/${t.projectId}?task=${t.id}`)}>
                       <CheckSquare className="mr-2 h-4 w-4" />
                       <span className="truncate">{t.title}</span>
                     </CommandItem>

@@ -1,7 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -24,30 +22,22 @@ import {
 import { cn } from "@/lib/utils"
 import { useBusinesses, type Business } from "@/context/business-context"
 import { useProjects, type Project } from "@/context/project-context"
+import { useOpenTask } from "@/components/tasks/fields"
 import { useTasks } from "@/context/task-context"
+import { useAgents } from "@/context/agent-context"
+import { useFeatures } from "@/context/features-context"
+import { GetStarted } from "@/components/get-started"
 import { DailyBriefing } from "@/components/ai/daily-briefing"
 
 export default function DashboardPage() {
-  const { businesses, isLoading: businessesLoading } = useBusinesses()
-  const { projects, isLoading: projectsLoading } = useProjects()
-  const { tasks, updateTask, isLoading: tasksLoading } = useTasks()
-  const [mounted, setMounted] = useState(false)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const router = useRouter()
+  const { businesses } = useBusinesses()
+  const { projects } = useProjects()
+  const { tasks, updateTask } = useTasks()
+  const openTask = useOpenTask()
+  const { ai } = useFeatures()
+  const { agents, waiting } = useAgents()
 
-  useEffect(() => {
-    setMounted(true)
-    const authStatus = localStorage.getItem("macrum_auth")
-    if (authStatus === "true") {
-      setIsAuthenticated(true)
-    } else {
-      router.push("/marketing")
-    }
-  }, [router])
-
-  if (!mounted || !isAuthenticated || businessesLoading || projectsLoading || tasksLoading) {
-    return <DashboardSkeleton />
-  }
+  if (businesses.length === 0) return <GetStarted />
 
   // Calculate statistics
   const totalProjects = projects.length
@@ -92,6 +82,21 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <DashboardHeader />
 
+      {waiting.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/50 p-4">
+          <p className="min-w-52 flex-1 text-sm">
+            <span className="font-semibold">
+              {waiting.length} finished {waiting.length === 1 ? "piece" : "pieces"} of work{" "}
+              {waiting.length === 1 ? "needs" : "need"} your approval.
+            </span>{" "}
+            Latest: {waiting[0].title}, by {agents.find((a) => a.id === waiting[0].agentId)?.name ?? "a removed agent"}.
+          </p>
+          <Button asChild size="sm">
+            <Link href="/agents">Review work</Link>
+          </Button>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-2">
         {SIDE_KEYS.map((side) => (
           <SidePanel key={side} side={side} businesses={businesses} projects={projects} />
@@ -115,7 +120,13 @@ export default function DashboardPage() {
                       aria-label={`Done: ${task.title}`}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{task.title}</p>
+                      <button
+                        type="button"
+                        className="block max-w-full truncate rounded text-left font-medium hover:underline"
+                        onClick={() => openTask(task.id)}
+                      >
+                        {task.title}
+                      </button>
                       <Link
                         href={`/projects/${task.projectId}`}
                         className="text-xs text-muted-foreground hover:underline"
@@ -173,7 +184,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <DailyBriefing input={{ overdue: overdueTasks, dueToday: dueTodayTasks, pipeline }} />
+      {ai && <DailyBriefing input={{ overdue: overdueTasks, dueToday: dueTodayTasks, pipeline }} />}
     </div>
   )
 }
@@ -257,42 +268,5 @@ function SidePanel({ side, businesses, projects }: { side: Side; businesses: Bus
         </div>
       </CardContent>
     </Card>
-  )
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <div className="h-8 w-48 bg-muted rounded animate-pulse" />
-          <div className="h-4 w-64 bg-muted rounded animate-pulse mt-2" />
-        </div>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="pb-2">
-              <div className="h-4 w-24 bg-muted rounded animate-pulse" />
-            </CardHeader>
-            <CardContent>
-              <div className="h-8 w-16 bg-muted rounded animate-pulse" />
-              <div className="h-3 w-20 bg-muted rounded animate-pulse mt-1" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div className="h-6 w-32 bg-muted rounded animate-pulse" />
-          <div className="h-4 w-48 bg-muted rounded animate-pulse" />
-        </CardHeader>
-        <CardContent>
-          <div className="h-32 w-full bg-muted rounded animate-pulse" />
-        </CardContent>
-      </Card>
-    </div>
   )
 }

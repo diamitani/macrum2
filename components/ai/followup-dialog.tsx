@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useFeatures } from "@/context/features-context"
+import { apiFetch } from "@/lib/api-fetch"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -37,6 +39,7 @@ export function FollowupDialog({ recordType, name, context = "", trigger }: Foll
   const [error, setError] = useState<string | null>(null)
   const [notConfigured, setNotConfigured] = useState(false)
   const [copied, setCopied] = useState(false)
+  const { ai } = useFeatures()
 
   const reset = () => {
     setSubject("")
@@ -51,7 +54,7 @@ export function FollowupDialog({ recordType, name, context = "", trigger }: Foll
     setError(null)
     setNotConfigured(false)
     try {
-      const res = await fetch("/api/ai/followup", {
+      const res = await apiFetch("/api/ai/followup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ recordType, name, context }),
@@ -88,6 +91,7 @@ export function FollowupDialog({ recordType, name, context = "", trigger }: Foll
     }
   }
 
+  if (!ai) return null
   return (
     <Dialog
       open={open}

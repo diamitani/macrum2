@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { requireOwner } from "@/lib/require-owner"
 import {
   TWENTY_OBJECT_PLURALS,
   extractTwentyId,
@@ -27,6 +28,8 @@ const MAPPERS: Record<MacrumRecordType, (record: never) => Record<string, unknow
  * client to store back on its local record. 503 + setup hint when no key.
  */
 export async function POST(req: Request) {
+  const denied = await requireOwner(req)
+  if (denied) return denied
   let body: unknown
   try {
     body = await req.json()

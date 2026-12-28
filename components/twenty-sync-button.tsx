@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useFeatures } from "@/context/features-context"
+import { apiFetch } from "@/lib/api-fetch"
 import { Button } from "@/components/ui/button"
 import { CloudUpload, Loader2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
@@ -29,7 +31,7 @@ interface SyncError {
 
 /**
  * "Sync to Twenty" button. Sends the full local record to POST /api/twenty/sync
- * (local data lives in localStorage, so the server never reads client state).
+ * (the server never reads the account itself). Hidden unless Twenty is connected.
  * On success the returned twentyId is handed to `onSynced` for persistence.
  */
 export function TwentySyncButton<T extends TwentySyncRecord = TwentySyncRecord>({
@@ -40,11 +42,12 @@ export function TwentySyncButton<T extends TwentySyncRecord = TwentySyncRecord>(
   className,
 }: TwentySyncButtonProps<T>) {
   const [isSyncing, setIsSyncing] = useState(false)
+  const { twenty } = useFeatures()
 
   const handleSync = async () => {
     setIsSyncing(true)
     try {
-      const res = await fetch("/api/twenty/sync", {
+      const res = await apiFetch("/api/twenty/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, record }),
@@ -78,6 +81,7 @@ export function TwentySyncButton<T extends TwentySyncRecord = TwentySyncRecord>(
     }
   }
 
+  if (!twenty) return null
   return (
     <Button
       variant="outline"

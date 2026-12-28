@@ -1,10 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { Logo, LogoMark } from "@/components/logo"
 import { cn } from "@/lib/utils"
-import { SIDES } from "@/lib/sides"
+import { displayName, useAuth } from "@/context/auth-context"
+import { useAgents } from "@/context/agent-context"
+import { useCloud } from "@/context/cloud-context"
+import { useFeatures } from "@/context/features-context"
+import { supabase } from "@/lib/supabase"
+import { WorkspaceTree } from "@/components/workspace-tree"
+import { SIDES, newCompanyHref, type Side } from "@/lib/sides"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { CommandMode } from "@/components/command-menu"
@@ -16,7 +22,7 @@ import {
   FolderOpen,
   Users,
   Calendar,
-  FileText,
+  Bot,
   Settings,
   CheckSquare,
   Handshake,
@@ -41,25 +47,36 @@ interface NavigationSection {
   title?: string
   /** Colored marker that tells the two sides apart. */
   accent?: string
+  /** Lists this side's companies and projects when the sidebar is wide. */
+  side?: Side
   items: NavigationItem[]
 }
 
 const sections: NavigationSection[] = [
-  { items: [{ name: "Dashboard", href: "/", icon: Home }] },
+  {
+    items: [
+      { name: "Dashboard", href: "/", icon: Home },
+      { name: "Tasks", href: "/tasks", icon: CheckSquare },
+      { name: "Calendar", href: "/calendar", icon: Calendar },
+      { name: "Agent team", href: "/agents", icon: Bot },
+    ],
+  },
   {
     title: SIDES.portfolio.label,
     accent: SIDES.portfolio.accent,
+    side: "portfolio",
     items: [
-      { name: "Companies", href: SIDES.portfolio.listHref, icon: Building2 },
-      { name: "Projects", href: SIDES.portfolio.projectsHref, icon: FolderOpen },
+      { name: "All companies", href: SIDES.portfolio.listHref, icon: Building2 },
+      { name: "Portfolio projects", href: SIDES.portfolio.projectsHref, icon: FolderOpen },
     ],
   },
   {
     title: SIDES.client.label,
     accent: SIDES.client.accent,
+    side: "client",
     items: [
-      { name: "Companies", href: SIDES.client.listHref, icon: Briefcase },
-      { name: "Projects", href: SIDES.client.projectsHref, icon: FolderOpen },
+      { name: "All clients", href: SIDES.client.listHref, icon: Briefcase },
+      { name: "Client projects", href: SIDES.client.projectsHref, icon: FolderOpen },
       { name: "Deals", href: "/deals", icon: Handshake },
     ],
   },
@@ -67,11 +84,8 @@ const sections: NavigationSection[] = [
     title: "Everything",
     items: [
       { name: "All projects", href: "/projects", icon: Layers },
-      { name: "Tasks", href: "/tasks", icon: CheckSquare },
       { name: "People", href: "/contacts", icon: Users },
-      { name: "Calendar", href: "/calendar", icon: Calendar },
       { name: "Notebook", href: "/notebook", icon: BookOpen },
-      { name: "Files", href: "/files", icon: FileText },
       { name: "Twenty", href: "/twenty", icon: Network },
       { name: "Settings", href: "/settings", icon: Settings },
     ],
@@ -93,23 +107,16 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
   const pathname = usePathname()
   const router = useRouter()
 
-  const [user, setUser] = useState<{ name?: string; email?: string }>({})
+  const { user } = useAuth()
+  const { flush, saveState } = useCloud()
+  const { waiting } = useAgents()
+  const { twenty } = useFeatures()
+  const name = displayName(user)
 
-  useEffect(() => {
-    try {
-      setUser(JSON.parse(localStorage.getItem("macrum_user") || "{}") ?? {})
-    } catch {
-      // unreadable — show no name
-    }
-  }, [])
-
-  const handleSignOut = () => {
-    try {
-      localStorage.removeItem("macrum_auth")
-      localStorage.removeItem("macrum_user")
-    } catch {
-      // storage unavailable — still redirect
-    }
+  const handleSignOut = async () => {
+    if (!(await flush()) && !window.confirm("Some changes are not saved yet. Sign out and lose them?")) return
+    // This device only; other devices stay signed in.
+    await supabase().auth.signOut({ scope: "local" })
     router.push("/auth/signin")
   }
 
@@ -121,12 +128,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
       )}
     >
       <div className={cn("flex h-16 items-center", collapsed ? "justify-center px-2" : "px-4")}>
-        <div className="flex items-center space-x-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 font-bold text-white">
-            M
-          </div>
-          {!collapsed && <span className="text-xl font-bold">Macrum</span>}
-        </div>
+        {collapsed ? <LogoMark /> : <Logo />}
         {!collapsed && onToggleCollapse && (
           <Button
             variant="ghost"
@@ -186,15 +188,25 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                 (collapsed ? (
                   <div className={cn("mx-auto mb-2 h-1 w-6 rounded", section.accent ?? "bg-border")} />
                 ) : (
-                  <p className="mb-1 flex items-center gap-2 px-4 text-xs font-semibold text-muted-foreground">
+                  <div className="mb-1 flex items-center gap-2 pl-4 pr-1 text-xs font-semibold text-muted-foreground">
                     {section.accent && <span className={cn("h-2 w-2 rounded-full", section.accent)} />}
                     {section.title}
-                  </p>
+                    {section.side && (
+                      <Link
+                        href={newCompanyHref(section.side)}
+                        onClick={onNavigate}
+                        aria-label={`Add a ${SIDES[section.side].singular}`}
+                        title={`Add a ${SIDES[section.side].singular}`}
+                        className="ml-auto flex h-6 w-6 items-center justify-center rounded hover:bg-gray-200 hover:text-foreground dark:hover:bg-gray-800"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                  </div>
                 ))}
-              {section.items.map((item) => {
+              {section.side && !collapsed && <WorkspaceTree side={section.side} onNavigate={onNavigate} />}
+              {section.items.filter((item) => item.href !== "/twenty" || twenty).map((item) => {
                 const isActive = pathname === item.href
-                const fullName =
-                  section.accent && section.title ? `${section.title}: ${item.name}` : item.name
                 return (
                   <Button
                     key={item.href}
@@ -202,19 +214,25 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                     variant={isActive ? "secondary" : "ghost"}
                     className={cn(
                       "w-full",
-                      collapsed ? "justify-center px-0" : "justify-start",
+                      collapsed ? "justify-center px-0" : "h-8 justify-start px-3",
                       isActive && "bg-gray-200 dark:bg-gray-800",
                     )}
                   >
                     <Link
                       href={item.href}
                       onClick={onNavigate}
-                      title={collapsed ? fullName : undefined}
-                      aria-label={fullName}
+                      title={collapsed ? item.name : undefined}
+                      aria-label={item.name}
                       aria-current={isActive ? "page" : undefined}
                     >
                       <item.icon className={cn("h-4 w-4", !collapsed && "mr-2")} />
                       {!collapsed && item.name}
+                      {item.href === "/agents" && waiting.length > 0 && !collapsed && (
+                        <span className="ml-auto rounded-full bg-blue-600 px-2 text-xs font-medium text-white">
+                          {waiting.length}
+                          <span className="sr-only"> waiting for approval</span>
+                        </span>
+                      )}
                     </Link>
                   </Button>
                 )
@@ -226,12 +244,15 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
       <div className={cn("mt-auto space-y-3 border-t", collapsed ? "p-2" : "p-4")}>
         <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
           <Avatar className="h-8 w-8 shrink-0">
-            <AvatarFallback>{(user.name || user.email || "M").charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarFallback>{(name || user?.email || "M").charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{user.name || "Signed in"}</p>
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+              <p className="truncate text-sm font-medium">{name || "Signed in"}</p>
+              <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+              <p className={cn("text-xs", saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+                {{ saved: "All changes saved", saving: "Saving...", error: "Not saved yet, retrying" }[saveState]}
+              </p>
             </div>
           )}
         </div>

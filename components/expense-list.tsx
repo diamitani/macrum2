@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useCloudList } from "@/context/cloud-context"
+import { generateId } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -29,13 +31,27 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns"
 import { CalendarIcon, MoreHorizontal, PlusCircle } from "lucide-react"
 
+interface Expense {
+  id: string
+  date: string
+  category: string
+  description: string
+  amount: number
+  status: "pending" | "approved" | "rejected"
+  businessId?: string
+  projectId?: string
+}
+
 interface ExpenseListProps {
   businessId?: string
   projectId?: string
 }
 
 export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
-  const [expenses, setExpenses] = useState<any[]>([])
+  const [allExpenses, setExpenses] = useCloudList<Expense>("expense")
+  const expenses = allExpenses
+    .filter((expense) => (projectId ? expense.projectId === projectId : expense.businessId === businessId))
+    .sort((a, b) => b.date.localeCompare(a.date))
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [expenseToDelete, setExpenseToDelete] = useState<string | null>(null)
@@ -56,8 +72,10 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
       return
     }
 
-    const expense = {
-      id: Math.random().toString(36).substring(2, 9),
+    const expense: Expense = {
+      id: generateId(),
+      businessId,
+      projectId,
       date: format(newExpense.date, "yyyy-MM-dd"),
       category: newExpense.category,
       description: newExpense.description,
@@ -65,7 +83,7 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
       status: "pending",
     }
 
-    setExpenses([expense, ...expenses])
+    setExpenses((prev) => [...prev, expense])
     setIsAddExpenseOpen(false)
     setNewExpense({
       date: new Date(),
@@ -82,7 +100,7 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
 
   const handleDeleteExpense = () => {
     if (expenseToDelete) {
-      setExpenses(expenses.filter((expense) => expense.id !== expenseToDelete))
+      setExpenses((prev) => prev.filter((expense) => expense.id !== expenseToDelete))
       setIsDeleteDialogOpen(false)
       setExpenseToDelete(null)
 
@@ -168,7 +186,7 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
               ) : (
                 expenses.map((expense) => (
                   <TableRow key={expense.id}>
-                    <TableCell>{new Date(expense.date).toLocaleDateString()}</TableCell>
+                    <TableCell>{new Date(`${expense.date}T00:00`).toLocaleDateString()}</TableCell>
                     <TableCell>{expense.category}</TableCell>
                     <TableCell>{expense.description}</TableCell>
                     <TableCell className="text-right">${expense.amount.toFixed(2)}</TableCell>
@@ -195,8 +213,17 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Edit expense</DropdownMenuItem>
-                          <DropdownMenuItem>View details</DropdownMenuItem>
+                          {expense.status !== "approved" && (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setExpenses((prev) =>
+                                  prev.map((e) => (e.id === expense.id ? { ...e, status: "approved" } : e)),
+                                )
+                              }
+                            >
+                              Approve
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-destructive"

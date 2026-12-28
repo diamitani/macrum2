@@ -1,7 +1,8 @@
 
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
+import { useCloudList } from "@/context/cloud-context"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -30,7 +31,8 @@ interface Note {
 }
 
 export default function NotebookPage() {
-  const [notes, setNotes] = useState<Note[]>([])
+  const [savedNotes, setNotes] = useCloudList<Note>("note")
+  const notes = [...savedNotes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const [currentPage, setCurrentPage] = useState(0)
   const [searchQuery, setSearchQuery] = useState("")
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
@@ -41,23 +43,6 @@ export default function NotebookPage() {
     content: "",
     tags: "",
   })
-
-  // Load notes from localStorage on component mount
-  useEffect(() => {
-    const savedNotes = localStorage.getItem("macrum_notes")
-    if (savedNotes) {
-      try {
-        setNotes(JSON.parse(savedNotes))
-      } catch (error) {
-        console.error("Error loading notes:", error)
-      }
-    }
-  }, [])
-
-  // Save notes to localStorage whenever notes change
-  useEffect(() => {
-    localStorage.setItem("macrum_notes", JSON.stringify(notes))
-  }, [notes])
 
   const generateId = () => {
     return Date.now().toString(36) + Math.random().toString(36).substr(2)

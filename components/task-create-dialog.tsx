@@ -23,6 +23,7 @@ import { CalendarIcon, Loader2 } from "lucide-react"
 import { REPEAT_LABELS, type Repeat } from "@/lib/tasks"
 import { parseDate } from "@/lib/sides"
 import { useTasks, type Task } from "@/context/task-context"
+import { useAgents } from "@/context/agent-context"
 import { useProjects } from "@/context/project-context"
 
 interface TaskCreateDialogProps {
@@ -42,6 +43,7 @@ export function TaskCreateDialog({ open, onOpenChange, defaultDate, defaultProje
     status: task?.status ?? "todo",
     projectId: task?.projectId ?? defaultProjectId ?? "",
     repeat: task?.repeat ?? "never",
+    agentId: task?.agentId ?? "me",
   })
   const initialDate = () => (task ? (parseDate(task.dueDate) ?? undefined) : (defaultDate ?? new Date()))
 
@@ -49,6 +51,7 @@ export function TaskCreateDialog({ open, onOpenChange, defaultDate, defaultProje
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { addTask, updateTask } = useTasks()
   const { projects } = useProjects()
+  const { agents } = useAgents()
   const [formData, setFormData] = useState(initialForm)
 
   // Start fresh each time the dialog opens.
@@ -66,6 +69,11 @@ export function TaskCreateDialog({ open, onOpenChange, defaultDate, defaultProje
       [field]: value,
     }))
   }
+
+  // Agents only take work from their own company.
+  const companyId = projects.find((p) => p.id === formData.projectId)?.businessId
+  const team = agents.filter((a) => a.businessId === companyId)
+  const agentId = team.some((a) => a.id === formData.agentId) ? formData.agentId : "me"
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -89,6 +97,7 @@ export function TaskCreateDialog({ open, onOpenChange, defaultDate, defaultProje
         projectId: formData.projectId,
         dueDate: date?.toISOString(),
         repeat: formData.repeat === "never" ? undefined : (formData.repeat as Repeat),
+        agentId: agentId === "me" ? undefined : agentId,
       }
       if (task) await updateTask(task.id, values)
       else await addTask(values)
@@ -188,6 +197,24 @@ export function TaskCreateDialog({ open, onOpenChange, defaultDate, defaultProje
                 </Select>
               </div>
             </div>
+            {team.length > 0 && (
+              <div className="grid gap-2">
+                <Label htmlFor="task-agent">Who does it</Label>
+                <Select value={agentId} onValueChange={(value) => handleChange("agentId", value)}>
+                  <SelectTrigger id="task-agent">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="me">Me</SelectItem>
+                    {team.map((agent) => (
+                      <SelectItem key={agent.id} value={agent.id}>
+                        {agent.name} (agent)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="task-repeat">Repeats</Label>
               <Select value={formData.repeat} onValueChange={(value) => handleChange("repeat", value)}>
