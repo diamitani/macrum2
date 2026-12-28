@@ -29,10 +29,14 @@ import {
   CheckSquare,
   Handshake,
   Network,
-  Home,
   BookOpen,
   LayoutDashboard,
   Contact,
+  Landmark,
+  Megaphone,
+  Boxes,
+  Wallet,
+  Wrench,
   LogOut,
   Plus,
   Search,
@@ -59,13 +63,21 @@ interface NavigationSection {
 
 const sections: NavigationSection[] = [
   {
+    title: "Departments",
     items: [
-      { name: "Dashboard", href: "/", icon: Home, moduleId: "dashboard" },
+      { name: "Executive", href: "/", icon: Landmark, moduleId: "dashboard" },
+      { name: "Sales", href: "/departments/sales", icon: Handshake, moduleId: "sales" },
+      { name: "Marketing", href: "/departments/marketing", icon: Megaphone, moduleId: "marketing" },
+      { name: "Product", href: "/departments/product", icon: Boxes, moduleId: "product" },
+      { name: "Finance", href: "/departments/finance", icon: Wallet, moduleId: "finance" },
+      { name: "Operations", href: "/departments/operations", icon: Wrench, moduleId: "operations" },
+    ],
+  },
+  {
+    title: "Agents",
+    items: [
+      { name: "Agent roster", href: "/agents", icon: Bot, moduleId: "agents" },
       { name: "Command Center", href: "/command-center", icon: LayoutDashboard, moduleId: "command-center" },
-      { name: "CRM", href: "/crm", icon: Contact, moduleId: "crm" },
-      { name: "Tasks", href: "/tasks", icon: CheckSquare, moduleId: "tasks" },
-      { name: "Calendar", href: "/calendar", icon: Calendar, moduleId: "calendar" },
-      { name: "Agent team", href: "/agents", icon: Bot, moduleId: "agents" },
     ],
   },
   {
@@ -85,12 +97,15 @@ const sections: NavigationSection[] = [
       { name: "All clients", href: SIDES.client.listHref, icon: Briefcase, moduleId: "clients" },
       { name: "Client projects", href: SIDES.client.projectsHref, icon: FolderOpen, moduleId: "client-projects" },
       { name: "Deals", href: "/deals", icon: Handshake, moduleId: "deals" },
+      { name: "CRM", href: "/crm", icon: Contact, moduleId: "crm" },
     ],
   },
   {
     title: "Everything",
     items: [
       { name: "All projects", href: "/projects", icon: Layers, moduleId: "projects" },
+      { name: "Tasks", href: "/tasks", icon: CheckSquare, moduleId: "tasks" },
+      { name: "Calendar", href: "/calendar", icon: Calendar, moduleId: "calendar" },
       { name: "People", href: "/contacts", icon: Users, moduleId: "contacts" },
       { name: "Notebook", href: "/notebook", icon: BookOpen, moduleId: "notebook" },
       { name: "Twenty", href: "/twenty", icon: Network, moduleId: "twenty" },
@@ -131,7 +146,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
   return (
     <div
       className={cn(
-        "flex h-full flex-col bg-gray-50 transition-[width] duration-200 dark:bg-gray-900",
+        "flex h-full flex-col border-r bg-[hsl(40_20%_97%)] transition-[width] duration-200 dark:bg-gray-900",
         collapsed ? "w-16" : "w-64",
       )}
     >
@@ -216,7 +231,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                 <WorkspaceTree side={section.side} onNavigate={onNavigate} />
               )}
               {section.items.filter((item) => (item.href !== "/twenty" || twenty) && moduleVisible(item.moduleId)).map((item) => {
-                const isActive = pathname === item.href
+                const isActive = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`)
                 return (
                   <Button
                     key={item.href}
@@ -237,8 +252,8 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                     >
                       <item.icon className={cn("h-4 w-4", !collapsed && "mr-2")} />
                       {!collapsed && item.name}
-                      {item.href === "/agents" && waiting.length > 0 && !collapsed && (
-                        <span className="ml-auto rounded-full bg-blue-600 px-2 text-xs font-medium text-white">
+                      {(item.href === "/agents" || item.href === "/") && waiting.length > 0 && !collapsed && (
+                        <span className="ml-auto rounded-full bg-primary px-2 text-xs font-medium text-primary-foreground">
                           {waiting.length}
                           <span className="sr-only"> waiting for approval</span>
                         </span>

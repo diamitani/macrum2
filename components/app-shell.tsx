@@ -38,6 +38,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMobileOpen(false)
   }, [pathname])
 
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [mobileOpen])
+
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev
@@ -109,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <TaskPanel />
       <CommandMenu mode={commandMode} onModeChange={setCommandMode} />
 
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+      <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 md:px-8 md:py-7">
         <HiddenModuleBanner />
         {children}
       </main>

@@ -29,7 +29,7 @@ export interface Agent {
   model?: string
 }
 
-export type WorkStatus = "waiting" | "approved" | "returned" | "auto"
+export type WorkStatus = "waiting" | "approved" | "returned" | "auto" | "dismissed"
 export interface Work {
   id: string
   agentId: string
@@ -91,9 +91,14 @@ export const TEAM: Record<Side, Role[]> = {
     },
   ],
 }
-export const ROLE_NAMES = [...new Set([...TEAM.portfolio, ...TEAM.client].map((r) => r.role))]
+const FINANCE = {
+  role: "Finance",
+  instructions:
+    "Track pipeline, won revenue, and expenses. Flag anything that needs a decision. Never invent amounts; use [confirm] when a figure is missing.",
+}
+export const ROLE_NAMES = [...new Set([...TEAM.portfolio, ...TEAM.client, FINANCE].map((r) => r.role))]
 export const roleInstructions = (role: string) =>
-  [...TEAM.portfolio, ...TEAM.client].find((r) => r.role === role)?.instructions ?? ""
+  [...TEAM.portfolio, ...TEAM.client, FINANCE].find((r) => r.role === role)?.instructions ?? ""
 
 /** How the owner has judged an agent so far. Autopilot work was never judged, so it does not count. */
 export function trackRecord(agentId: string, work: Work[]) {

@@ -15,6 +15,7 @@ const STATUS: Record<Work["status"], string> = {
   approved: "Approved",
   returned: "Sent back",
   auto: "Finished on Autopilot",
+  dismissed: "Dismissed",
 }
 
 function useWorkDetails(item: Work) {
@@ -30,7 +31,7 @@ function useWorkDetails(item: Work) {
 
 /** Work that cannot move until you say so. */
 export function ApprovalCard({ item }: { item: Work }) {
-  const { approve, sendBack } = useAgents()
+  const { approve, sendBack, dismiss } = useAgents()
   const { agent, company, project } = useWorkDetails(item)
   const [output, setOutput] = useState(item.output)
   const [mode, setMode] = useState<"read" | "edit" | "return">("read")
@@ -105,10 +106,13 @@ export function ApprovalCard({ item }: { item: Work }) {
               {output === item.output ? "Approve" : "Approve with my edits"}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setMode("return")}>
-              Send back
+              Revise
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setMode(mode === "edit" ? "read" : "edit")}>
               {mode === "edit" ? "Done editing" : "Edit"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => void dismiss(item)}>
+              Dismiss
             </Button>
           </>
         )}
