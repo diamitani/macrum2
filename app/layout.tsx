@@ -1,3 +1,4 @@
+import Script from "next/script";
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
@@ -33,6 +34,8 @@ export default function RootLayout({
             {children}
           </ConditionalLayout>
         </Providers>
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-8YWZKXFX1H" strategy="afterInteractive" />
+        <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-8YWZKXFX1H');`}</Script>
       </body>
     </html>
   )
