@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Plus, Search } from "lucide-react"
 import { MarkdownPreview } from "@/components/markdown-preview"
 import { Button } from "@/components/ui/button"
@@ -157,26 +157,39 @@ function PageEditor({
   onChange: (updates: Partial<CmsEntry>) => void
   onDelete: () => void
 }) {
+  const [draft, setDraft] = useState(page)
+  const [tagText, setTagText] = useState(page.tags.join(", "))
+
+  useEffect(() => {
+    setDraft(page)
+    setTagText(page.tags.join(", "))
+  }, [page.id])
+
+  const commit = (updates: Partial<CmsEntry>) => {
+    setDraft((current) => ({ ...current, ...updates }))
+    onChange(updates)
+  }
+
   return (
     <div className="space-y-4 rounded-lg border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-lg font-semibold">{page.title}</h3>
+          <h3 className="text-lg font-semibold">{draft.title}</h3>
           <p className="text-xs text-muted-foreground">Updated {new Date(page.updatedAt).toLocaleString()}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {page.status !== "published" && (
-            <Button size="sm" onClick={() => onChange({ status: "published" })}>
+          {draft.status !== "published" && (
+            <Button size="sm" onClick={() => commit({ status: "published" })}>
               Publish
             </Button>
           )}
-          {page.status === "published" && (
-            <Button size="sm" variant="outline" onClick={() => onChange({ status: "draft" })}>
+          {draft.status === "published" && (
+            <Button size="sm" variant="outline" onClick={() => commit({ status: "draft" })}>
               Unpublish
             </Button>
           )}
-          {page.status !== "archived" && (
-            <Button size="sm" variant="outline" onClick={() => onChange({ status: "archived" })}>
+          {draft.status !== "archived" && (
+            <Button size="sm" variant="outline" onClick={() => commit({ status: "archived" })}>
               Archive
             </Button>
           )}
@@ -189,15 +202,15 @@ function PageEditor({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor={`cms-title-${page.id}`}>Title</Label>
-          <Input id={`cms-title-${page.id}`} value={page.title} onChange={(event) => onChange({ title: event.target.value })} />
+          <Input id={`cms-title-${page.id}`} value={draft.title} onChange={(event) => commit({ title: event.target.value })} />
         </div>
         <div className="space-y-2">
           <Label htmlFor={`cms-slug-${page.id}`}>Slug</Label>
-          <Input id={`cms-slug-${page.id}`} value={page.slug} onChange={(event) => onChange({ slug: event.target.value })} />
+          <Input id={`cms-slug-${page.id}`} value={draft.slug} onChange={(event) => commit({ slug: event.target.value })} />
         </div>
         <div className="space-y-2">
           <Label>Type</Label>
-          <Select value={page.type} onValueChange={(value) => onChange({ type: value as CmsType })}>
+          <Select value={draft.type} onValueChange={(value) => commit({ type: value as CmsType })}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -212,7 +225,7 @@ function PageEditor({
         </div>
         <div className="space-y-2">
           <Label>Status</Label>
-          <Select value={page.status} onValueChange={(value) => onChange({ status: value as CmsStatus })}>
+          <Select value={draft.status} onValueChange={(value) => commit({ status: value as CmsStatus })}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -231,15 +244,16 @@ function PageEditor({
         <Label htmlFor={`cms-tags-${page.id}`}>Tags</Label>
         <Input
           id={`cms-tags-${page.id}`}
-          value={page.tags.join(", ")}
-          onChange={(event) =>
-            onChange({
+          value={tagText}
+          onChange={(event) => {
+            setTagText(event.target.value)
+            commit({
               tags: event.target.value
                 .split(",")
                 .map((tag) => tag.trim())
                 .filter(Boolean),
             })
-          }
+          }}
           placeholder="launch, internal"
         />
       </div>
@@ -250,15 +264,15 @@ function PageEditor({
           <Textarea
             id={`cms-body-${page.id}`}
             rows={14}
-            value={page.body}
-            onChange={(event) => onChange({ body: event.target.value })}
+            value={draft.body}
+            onChange={(event) => commit({ body: event.target.value })}
             placeholder="# Heading&#10;&#10;Write the brief, SOP, or page here."
           />
         </div>
         <div className="space-y-2">
           <Label>Live preview</Label>
           <div className="min-h-[18rem] rounded-md border p-3">
-            <MarkdownPreview source={page.body} />
+            <MarkdownPreview source={draft.body} />
           </div>
         </div>
       </div>
@@ -270,7 +284,7 @@ function PageEditor({
         ) : (
           <ul className="space-y-1">
             {files.map((file) => {
-              const checked = page.fileIds.includes(file.id)
+              const checked = draft.fileIds.includes(file.id)
               return (
                 <li key={file.id}>
                   <label className="flex items-center gap-2 text-sm">
@@ -278,8 +292,8 @@ function PageEditor({
                       type="checkbox"
                       checked={checked}
                       onChange={() =>
-                        onChange({
-                          fileIds: checked ? page.fileIds.filter((id) => id !== file.id) : [...page.fileIds, file.id],
+                        commit({
+                          fileIds: checked ? draft.fileIds.filter((id) => id !== file.id) : [...draft.fileIds, file.id],
                         })
                       }
                     />
@@ -290,9 +304,9 @@ function PageEditor({
             })}
           </ul>
         )}
-        {page.fileIds.length > 0 && (
+        {draft.fileIds.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {page.fileIds.map((id) => {
+            {draft.fileIds.map((id) => {
               const file = files.find((item) => item.id === id)
               return file ? (
                 <Badge key={id} variant="secondary">

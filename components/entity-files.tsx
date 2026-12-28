@@ -27,7 +27,7 @@ function formatSize(bytes: number) {
 /** Drag-and-drop file list for one company, project, or task. */
 export function EntityFiles({ entityType, entityId }: EntityScope) {
   const scope = { entityType, entityId }
-  const { ready, filesFor, uploadFiles, renameFile, tagFile, removeFile, downloadFile, openFile } = useEntityWorkspace()
+  const { ready, filesFor, uploadFiles, updateFile, removeFile, downloadFile, openFile } = useEntityWorkspace()
   const files = filesFor(scope)
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -194,14 +194,13 @@ export function EntityFiles({ entityType, entityId }: EntityScope) {
             <Button
               onClick={() => {
                 if (!editing) return
-                void renameFile(editing.id, editName)
-                void tagFile(
-                  editing.id,
-                  editTags
+                void updateFile(editing.id, {
+                  name: editName,
+                  tags: editTags
                     .split(",")
                     .map((tag) => tag.trim())
                     .filter(Boolean),
-                )
+                })
                 setEditing(null)
               }}
             >

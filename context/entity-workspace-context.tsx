@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { toast } from "@/components/ui/use-toast"
 import { useAuth } from "@/context/auth-context"
 import {
@@ -32,6 +32,7 @@ interface EntityWorkspaceType {
   uploadFiles: (scope: EntityScope, list: FileList | File[]) => Promise<void>
   renameFile: (id: string, name: string) => Promise<void>
   tagFile: (id: string, tags: string[]) => Promise<void>
+  updateFile: (id: string, updates: { name?: string; tags?: string[] }) => Promise<void>
   removeFile: (id: string) => Promise<void>
   downloadFile: (id: string) => Promise<void>
   openFile: (id: string) => Promise<{ meta: EntityFileMeta; blob: Blob; url: string } | undefined>
@@ -49,6 +50,9 @@ export function EntityWorkspaceProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [files, setFiles] = useState<EntityFileMeta[]>([])
   const [pages, setPages] = useState<CmsEntry[]>([])
+  const pagesRef = useRef(pages)
+  pagesRef.current = pages
+  const pageWrites = useRef(new Map<string, Promise<unknown>>())
 
   useEffect(() => {
     let cancelled = false
@@ -119,6 +123,11 @@ export function EntityWorkspaceProvider({ children }: { children: ReactNode }) {
     if (next) setFiles((prev) => prev.map((file) => (file.id === id ? next : file)))
   }, [])
 
+  const updateFile = useCallback(async (id: string, updates: { name?: string; tags?: string[] }) => {
+    const next = await updateFileMeta(id, updates)
+    if (next) setFiles((prev) => prev.map((file) => (file.id === id ? next : file)))
+  }, [])
+
   const removeFile = useCallback(async (id: string) => {
     await deleteStoredFile(id)
     setFiles((prev) => prev.filter((file) => file.id !== id))
@@ -156,11 +165,12 @@ export function EntityWorkspaceProvider({ children }: { children: ReactNode }) {
     [pages, userId],
   )
 
-  const updatePage = useCallback(
-    async (id: string, updates: Partial<CmsEntry>) => {
-      const current = pages.find((page) => page.id === id)
+  const updatePage = useCallback(async (id: string, updates: Partial<CmsEntry>) => {
+    const previous = pageWrites.current.get(id) ?? Promise.resolve()
+    const run = previous.then(async () => {
+      const current = pagesRef.current.find((page) => page.id === id)
       if (!current) return
-      const title = updates.title?.trim() || current.title
+      const title = updates.title !== undefined ? updates.title : current.title
       const next: CmsEntry = {
         ...current,
         ...updates,
@@ -169,13 +179,16 @@ export function EntityWorkspaceProvider({ children }: { children: ReactNode }) {
         entityType: current.entityType,
         entityId: current.entityId,
         title,
-        slug: uniqueSlug(pages, current, updates.slug?.trim() || title, current.id),
+        slug: uniqueSlug(pagesRef.current, current, updates.slug?.trim() || title.trim() || current.title, current.id),
       }
+      pagesRef.current = pagesRef.current.map((page) => (page.id === id ? next : page))
       const saved = await saveCmsEntry(next)
-      setPages((prev) => prev.map((page) => (page.id === id ? saved : page)))
-    },
-    [pages],
-  )
+      pagesRef.current = pagesRef.current.map((page) => (page.id === id ? saved : page))
+      setPages(pagesRef.current)
+    })
+    pageWrites.current.set(id, run)
+    await run
+  }, [])
 
   const removePage = useCallback(async (id: string) => {
     await deleteCmsEntry(id)
@@ -203,6 +216,7 @@ export function EntityWorkspaceProvider({ children }: { children: ReactNode }) {
       uploadFiles,
       renameFile,
       tagFile,
+      updateFile,
       removeFile,
       downloadFile,
       openFile,
@@ -220,6 +234,7 @@ export function EntityWorkspaceProvider({ children }: { children: ReactNode }) {
       uploadFiles,
       renameFile,
       tagFile,
+      updateFile,
       removeFile,
       downloadFile,
       openFile,
