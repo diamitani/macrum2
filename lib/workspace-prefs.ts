@@ -3,7 +3,12 @@
 export const WORKSPACE_PREFS_KEY = "macrum_workspace_prefs"
 
 export const NAV_MODULES = [
-  { id: "dashboard", label: "Dashboard", href: "/" },
+  { id: "dashboard", label: "Executive", href: "/" },
+  { id: "sales", label: "Sales", href: "/departments/sales" },
+  { id: "marketing", label: "Marketing", href: "/departments/marketing" },
+  { id: "product", label: "Product", href: "/departments/product" },
+  { id: "finance", label: "Finance", href: "/departments/finance" },
+  { id: "operations", label: "Operations", href: "/departments/operations" },
   { id: "command-center", label: "Command Center", href: "/command-center" },
   { id: "crm", label: "CRM", href: "/crm" },
   { id: "tasks", label: "Tasks", href: "/tasks" },

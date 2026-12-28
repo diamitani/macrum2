@@ -11,7 +11,7 @@ export function LogoMark() {
 
 export function Logo() {
   return (
-    <span className="inline-flex items-center gap-2 text-xl font-bold tracking-tight">
+    <span className="inline-flex items-center gap-2 font-display text-xl tracking-tight">
       <LogoMark />
       Macrum
     </span>

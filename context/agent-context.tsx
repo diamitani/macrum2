@@ -25,6 +25,8 @@ interface AgentContextType {
   approve: (item: Work, editedOutput?: string) => Promise<void>
   /** Returns the work to the agent with what to change. */
   sendBack: (item: Work, feedback: string) => Promise<void>
+  /** Closes the work without accepting it. The task goes back to to-do. */
+  dismiss: (item: Work) => Promise<void>
 }
 
 const AgentContext = createContext<AgentContextType | undefined>(undefined)
@@ -81,6 +83,10 @@ export function AgentProvider({ children }: { children: React.ReactNode }) {
     },
     sendBack: async (item, feedback) => {
       decide(item, { status: "returned", feedback })
+      await moveTask(item, "todo")
+    },
+    dismiss: async (item) => {
+      decide(item, { status: "dismissed" })
       await moveTask(item, "todo")
     },
   }

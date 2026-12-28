@@ -6,6 +6,7 @@ export interface PalContext {
   task?: { id: string; title: string; description?: string }
   cmsNotes?: { title: string; body: string; status?: string }[]
   skills?: { name: string; body: string }[]
+  department?: { id: string; name: string; brief: string; snapshot?: string }
 }
 
 /** Compile the PAL manifest plus live workspace context into the system prompt. */
@@ -29,6 +30,9 @@ export function compilePalPrompt(manifest: PalManifest, context: PalContext): { 
     context.company ? `Company: ${context.company.name}. ${context.company.description ?? ""}` : "",
     context.project ? `Project: ${context.project.name}. ${context.project.description ?? ""}` : "",
     context.task ? `Task: ${context.task.title}. ${context.task.description ?? ""}` : "",
+    context.department
+      ? `Department desk: ${context.department.name}. ${context.department.brief}${context.department.snapshot ? ` Current desk snapshot: ${context.department.snapshot}` : ""}`
+      : "",
     notes ? `CMS notes:\n${notes}` : "",
     skills,
   ]

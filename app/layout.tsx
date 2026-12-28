@@ -1,11 +1,13 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Schibsted_Grotesk } from "next/font/google"
+import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google"
 import "./globals.css"
 import { ConditionalLayout } from "@/components/conditional-layout"
 import { Providers } from "./providers"
 
-const font = Schibsted_Grotesk({ subsets: ["latin"] })
+const sans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans" })
+const display = Newsreader({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-display" })
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" })
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -26,7 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={font.className}>
+      <body className={`${sans.variable} ${display.variable} ${mono.variable} font-sans`}>
         <Providers>
           <ConditionalLayout>
             {children}

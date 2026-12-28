@@ -20,7 +20,12 @@ import { useWorkspacePrefs } from "@/context/workspace-prefs-context"
 import { moduleForPath } from "@/lib/workspace-prefs"
 
 const PAGES = [
-  { name: "Dashboard", href: "/" },
+  { name: "Executive", href: "/" },
+  { name: "Sales", href: "/departments/sales" },
+  { name: "Marketing", href: "/departments/marketing" },
+  { name: "Product", href: "/departments/product" },
+  { name: "Finance", href: "/departments/finance" },
+  { name: "Operations", href: "/departments/operations" },
   { name: "Command Center", href: "/command-center" },
   { name: "CRM", href: "/crm" },
   { name: "CRM integrations", href: "/crm/integrations" },

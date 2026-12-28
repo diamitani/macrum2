@@ -51,6 +51,11 @@ version with `VULNERABLE_NEXTJS_VERSION`.)
 - Google Analytics loads only in `app/marketing/layout.tsx`. Keep it off `/s/...`, whose addresses are secret.
 - Status pages (`/s/[token]`) show a frozen copy from `macrum_shares`, never live records.
 
+## Departments
+- Primary navigation is six desks: Executive (`/`), Sales, Marketing, Product, Finance, Operations (`/departments/[id]`).
+- Desk logic lives in `lib/departments.ts`. Each desk shows metrics, assigned agents, a command chat, and the approval queue.
+- Existing record pages stay: portfolio, clients, CRM, deals, projects, tasks, calendar, notebook, settings.
+
 ## Two sides: Portfolio and Clients
 - Both are `Business` records. `side` ("portfolio" | "client", missing = portfolio)
   picks the section; `group` is a free-text heading. All side logic is in `lib/sides.ts`.
