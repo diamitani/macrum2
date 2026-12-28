@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useCloudList } from "@/context/cloud-context"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/use-toast"
 import { PlusCircle, Search, BookOpen, Edit, Trash2, Calendar, ChevronLeft, ChevronRight } from "lucide-react"
 import { SummarizeButton } from "@/components/ai/summarize-button"
+import { generateId } from "@/lib/utils"
 
 interface Note {
   id: string
@@ -43,10 +44,6 @@ export default function NotebookPage() {
     content: "",
     tags: "",
   })
-
-  const generateId = () => {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2)
-  }
 
   const handleCreateNote = () => {
     if (!formData.title.trim()) {
@@ -107,6 +104,7 @@ export default function NotebookPage() {
   }
 
   const handleDeleteNote = (id: string) => {
+    if (!confirm("Delete this note?")) return
     setNotes(prev => prev.filter(note => note.id !== id))
     toast({
       title: "Note deleted",
@@ -138,11 +136,16 @@ export default function NotebookPage() {
     })
   }
 
-  const currentNote = filteredNotes[currentPage]
   const totalPages = filteredNotes.length
+  const safePage = totalPages === 0 ? 0 : Math.min(currentPage, totalPages - 1)
+  const currentNote = filteredNotes[safePage]
+
+  useEffect(() => {
+    if (safePage !== currentPage) setCurrentPage(safePage)
+  }, [safePage, currentPage])
 
   return (
-    <div className="flex flex-col h-screen bg-gradient-to-br from-orange-50 to-yellow-50 p-6">
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col bg-gradient-to-br from-orange-50 to-yellow-50 p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -217,7 +220,7 @@ export default function NotebookPage() {
 
       {/* Notepad */}
       <div className="flex-1 flex items-center justify-center overflow-y-auto">
-        {totalPages > 0 ? (
+        {totalPages > 0 && currentNote ? (
           <div className="flex flex-col items-center gap-4 py-6">
             <div className="relative">
             {/* Notepad Background */}

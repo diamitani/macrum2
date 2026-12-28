@@ -8,6 +8,8 @@ import { displayName, useAuth } from "@/context/auth-context"
 import { useAgents } from "@/context/agent-context"
 import { useCloud } from "@/context/cloud-context"
 import { useFeatures } from "@/context/features-context"
+import { useWorkspacePrefs } from "@/context/workspace-prefs-context"
+import type { NavModuleId } from "@/lib/workspace-prefs"
 import { supabase } from "@/lib/supabase"
 import { WorkspaceTree } from "@/components/workspace-tree"
 import { SIDES, newCompanyHref, type Side } from "@/lib/sides"
@@ -29,6 +31,8 @@ import {
   Network,
   Home,
   BookOpen,
+  LayoutDashboard,
+  Contact,
   LogOut,
   Plus,
   Search,
@@ -40,6 +44,7 @@ interface NavigationItem {
   name: string
   href: string
   icon: React.ComponentType<{ className?: string }>
+  moduleId: NavModuleId
 }
 
 interface NavigationSection {
@@ -55,10 +60,12 @@ interface NavigationSection {
 const sections: NavigationSection[] = [
   {
     items: [
-      { name: "Dashboard", href: "/", icon: Home },
-      { name: "Tasks", href: "/tasks", icon: CheckSquare },
-      { name: "Calendar", href: "/calendar", icon: Calendar },
-      { name: "Agent team", href: "/agents", icon: Bot },
+      { name: "Dashboard", href: "/", icon: Home, moduleId: "dashboard" },
+      { name: "Command Center", href: "/command-center", icon: LayoutDashboard, moduleId: "command-center" },
+      { name: "CRM", href: "/crm", icon: Contact, moduleId: "crm" },
+      { name: "Tasks", href: "/tasks", icon: CheckSquare, moduleId: "tasks" },
+      { name: "Calendar", href: "/calendar", icon: Calendar, moduleId: "calendar" },
+      { name: "Agent team", href: "/agents", icon: Bot, moduleId: "agents" },
     ],
   },
   {
@@ -66,8 +73,8 @@ const sections: NavigationSection[] = [
     accent: SIDES.portfolio.accent,
     side: "portfolio",
     items: [
-      { name: "All companies", href: SIDES.portfolio.listHref, icon: Building2 },
-      { name: "Portfolio projects", href: SIDES.portfolio.projectsHref, icon: FolderOpen },
+      { name: "All companies", href: SIDES.portfolio.listHref, icon: Building2, moduleId: "portfolio" },
+      { name: "Portfolio projects", href: SIDES.portfolio.projectsHref, icon: FolderOpen, moduleId: "portfolio-projects" },
     ],
   },
   {
@@ -75,19 +82,19 @@ const sections: NavigationSection[] = [
     accent: SIDES.client.accent,
     side: "client",
     items: [
-      { name: "All clients", href: SIDES.client.listHref, icon: Briefcase },
-      { name: "Client projects", href: SIDES.client.projectsHref, icon: FolderOpen },
-      { name: "Deals", href: "/deals", icon: Handshake },
+      { name: "All clients", href: SIDES.client.listHref, icon: Briefcase, moduleId: "clients" },
+      { name: "Client projects", href: SIDES.client.projectsHref, icon: FolderOpen, moduleId: "client-projects" },
+      { name: "Deals", href: "/deals", icon: Handshake, moduleId: "deals" },
     ],
   },
   {
     title: "Everything",
     items: [
-      { name: "All projects", href: "/projects", icon: Layers },
-      { name: "People", href: "/contacts", icon: Users },
-      { name: "Notebook", href: "/notebook", icon: BookOpen },
-      { name: "Twenty", href: "/twenty", icon: Network },
-      { name: "Settings", href: "/settings", icon: Settings },
+      { name: "All projects", href: "/projects", icon: Layers, moduleId: "projects" },
+      { name: "People", href: "/contacts", icon: Users, moduleId: "contacts" },
+      { name: "Notebook", href: "/notebook", icon: BookOpen, moduleId: "notebook" },
+      { name: "Twenty", href: "/twenty", icon: Network, moduleId: "twenty" },
+      { name: "Settings", href: "/settings", icon: Settings, moduleId: "settings" },
     ],
   },
 ]
@@ -111,6 +118,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
   const { flush, saveState } = useCloud()
   const { waiting } = useAgents()
   const { twenty } = useFeatures()
+  const { moduleVisible, setCustomizeOpen } = useWorkspacePrefs()
   const name = displayName(user)
 
   const handleSignOut = async () => {
@@ -204,8 +212,10 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                     )}
                   </div>
                 ))}
-              {section.side && !collapsed && <WorkspaceTree side={section.side} onNavigate={onNavigate} />}
-              {section.items.filter((item) => item.href !== "/twenty" || twenty).map((item) => {
+              {section.side && !collapsed && moduleVisible(section.side === "portfolio" ? "portfolio" : "clients") && (
+                <WorkspaceTree side={section.side} onNavigate={onNavigate} />
+              )}
+              {section.items.filter((item) => (item.href !== "/twenty" || twenty) && moduleVisible(item.moduleId)).map((item) => {
                 const isActive = pathname === item.href
                 return (
                   <Button
@@ -256,6 +266,16 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
             </div>
           )}
         </div>
+        <Button
+          variant="ghost"
+          className={cn("w-full", collapsed ? "justify-center px-0" : "justify-start")}
+          onClick={() => setCustomizeOpen(true)}
+          title={collapsed ? "Customize workspace" : undefined}
+          aria-label="Customize workspace"
+        >
+          <Settings className={cn("h-4 w-4", !collapsed && "mr-2")} />
+          {!collapsed && "Customize workspace"}
+        </Button>
         <Button
           variant="ghost"
           className={cn(

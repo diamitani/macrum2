@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { Loader2 } from "lucide-react"
 import { AgentDialog } from "@/components/agents/agent-dialog"
 import { Button } from "@/components/ui/button"
@@ -138,6 +139,9 @@ function AgentRow({ agent, company, onEdit }: { agent: Agent; company: Business;
             {isRunning ? "Working..." : "Run next task"}
           </Button>
         )}
+        <Button size="sm" variant="outline" asChild>
+          <Link href={`/agents/${agent.id}`}>Chat</Link>
+        </Button>
         <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`Edit ${agent.name}`}>
           Edit
         </Button>

@@ -8,7 +8,7 @@ const TIMEOUT_MS = 25_000
 export const AI_NOT_CONFIGURED_HINT = "add AI_API_KEY"
 
 export function aiConfig() {
-  const key = process.env.AI_API_KEY
+  const key = process.env.AI_API_KEY || process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY
   const baseUrl = (process.env.AI_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, "")
   const model = process.env.AI_MODEL || DEFAULT_MODEL
   return { key, baseUrl, model, configured: Boolean(key) }

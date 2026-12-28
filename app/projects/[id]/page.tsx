@@ -9,6 +9,8 @@ import { Progress } from "@/components/ui/progress"
 import { useFeatures } from "@/context/features-context"
 import { TaskWorkspace } from "@/components/tasks/task-workspace"
 import { ExpenseList } from "@/components/expense-list"
+import { EntityCms } from "@/components/entity-cms"
+import { EntityFiles } from "@/components/entity-files"
 import { DeleteProjectButton } from "@/components/delete-project-button"
 import { ChevronRight, Pencil, Sparkles } from "lucide-react"
 import { HealthBadge } from "@/components/health-badge"
@@ -135,11 +137,13 @@ export default function ProjectPage() {
       </div>
 
       <Tabs defaultValue="tasks" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="flex h-auto w-full flex-wrap">
           <TabsTrigger value="tasks">Tasks</TabsTrigger>
           <TabsTrigger value="updates">Updates</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
           <TabsTrigger value="people">People</TabsTrigger>
+          <TabsTrigger value="files">Files</TabsTrigger>
+          <TabsTrigger value="pages">Pages</TabsTrigger>
         </TabsList>
         <TabsContent value="tasks" className="mt-6">
           {ai && (
@@ -187,6 +191,12 @@ export default function ProjectPage() {
           ) : (
             <p className="text-sm text-muted-foreground">Nobody linked to this company yet.</p>
           )}
+        </TabsContent>
+        <TabsContent value="files" className="mt-6">
+          <EntityFiles entityType="project" entityId={project.id} />
+        </TabsContent>
+        <TabsContent value="pages" className="mt-6">
+          <EntityCms entityType="project" entityId={project.id} />
         </TabsContent>
       </Tabs>
     </div>

@@ -15,6 +15,8 @@ import {
 import { useToast } from "@/components/ui/use-toast"
 import { useRouter } from "next/navigation"
 import { useProjects } from "@/context/project-context"
+import { useTasks } from "@/context/task-context"
+import { useEntityWorkspace } from "@/context/entity-workspace-context"
 import { Trash, Loader2 } from "lucide-react"
 
 interface DeleteProjectButtonProps {
@@ -34,11 +36,17 @@ export function DeleteProjectButton({
   const [isDeleting, setIsDeleting] = useState(false)
   const { toast } = useToast()
   const { deleteProject } = useProjects()
+  const { tasks } = useTasks()
+  const { purgeScope } = useEntityWorkspace()
   const router = useRouter()
 
   const handleDelete = async () => {
     setIsDeleting(true)
     try {
+      for (const task of tasks.filter((item) => item.projectId === projectId)) {
+        await purgeScope({ entityType: "task", entityId: task.id })
+      }
+      await purgeScope({ entityType: "project", entityId: projectId })
       if (!deleteProject(projectId)) throw new Error("Project not found")
       router.push(businessId ? `/businesses/${businessId}` : "/projects")
       toast({

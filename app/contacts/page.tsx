@@ -18,6 +18,7 @@ import { PlusCircle, Search, Users, Pencil, Trash2 } from "lucide-react"
 import Link from "next/link"
 import { useClientContext } from "@/context/client-context"
 import { useBusinesses } from "@/context/business-context"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { TwentyBadge } from "@/components/twenty-badge"
 import { toast } from "@/components/ui/use-toast"
 
@@ -26,6 +27,7 @@ interface ContactFormState {
   email: string
   phone: string
   company: string
+  businessId: string
   address: string
   notes: string
 }
@@ -35,6 +37,7 @@ const EMPTY_FORM: ContactFormState = {
   email: "",
   phone: "",
   company: "",
+  businessId: "",
   address: "",
   notes: "",
 }
@@ -45,7 +48,7 @@ const EMPTY_FORM: ContactFormState = {
  */
 export default function ContactsPage() {
   const { clients, isLoading, addClient, updateClient, deleteClient } = useClientContext()
-  const { getBusiness } = useBusinesses()
+  const { businesses, getBusiness } = useBusinesses()
   const [searchQuery, setSearchQuery] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -78,6 +81,7 @@ export default function ContactsPage() {
       email: c.email,
       phone: c.phone ?? "",
       company: c.company ?? "",
+      businessId: c.businessId ?? "",
       address: c.address ?? "",
       notes: c.notes ?? "",
     })
@@ -96,7 +100,8 @@ export default function ContactsPage() {
       name: form.name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim() || undefined,
-      company: form.company.trim() || undefined,
+      company: form.company.trim() || getBusiness(form.businessId)?.name || undefined,
+      businessId: form.businessId || undefined,
       address: form.address.trim() || undefined,
       notes: form.notes.trim() || undefined,
     }
@@ -225,7 +230,28 @@ export default function ContactsPage() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="contact-company">Company</Label>
-                <Input id="contact-company" value={form.company} onChange={set("company")} />
+                <Select
+                  value={form.businessId || "none"}
+                  onValueChange={(value) =>
+                    setForm((current) => ({
+                      ...current,
+                      businessId: value === "none" ? "" : value,
+                      company: value === "none" ? current.company : getBusiness(value)?.name ?? current.company,
+                    }))
+                  }
+                >
+                  <SelectTrigger id="contact-company">
+                    <SelectValue placeholder="Link a company" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No linked company</SelectItem>
+                    {businesses.map((business) => (
+                      <SelectItem key={business.id} value={business.id}>
+                        {business.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="grid gap-2">

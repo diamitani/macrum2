@@ -55,6 +55,7 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [expenseToDelete, setExpenseToDelete] = useState<string | null>(null)
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [newExpense, setNewExpense] = useState({
     date: new Date(),
     category: "",
@@ -69,6 +70,27 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
         description: "Please fill in all fields",
         variant: "destructive",
       })
+      return
+    }
+
+    if (editingExpense) {
+      setExpenses((prev) =>
+        prev.map((expense) =>
+          expense.id === editingExpense.id
+            ? {
+                ...expense,
+                date: format(newExpense.date, "yyyy-MM-dd"),
+                category: newExpense.category,
+                description: newExpense.description,
+                amount: Number.parseFloat(newExpense.amount),
+              }
+            : expense,
+        ),
+      )
+      setEditingExpense(null)
+      setIsAddExpenseOpen(false)
+      setNewExpense({ date: new Date(), category: "", description: "", amount: "" })
+      toast({ title: "Expense updated", description: "The expense has been updated successfully" })
       return
     }
 
@@ -224,6 +246,31 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
                               Approve
                             </DropdownMenuItem>
                           )}
+                          {expense.status !== "rejected" && (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setExpenses((prev) =>
+                                  prev.map((e) => (e.id === expense.id ? { ...e, status: "rejected" } : e)),
+                                )
+                              }
+                            >
+                              Reject
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setEditingExpense(expense)
+                              setNewExpense({
+                                date: new Date(`${expense.date}T00:00`),
+                                category: expense.category,
+                                description: expense.description,
+                                amount: String(expense.amount),
+                              })
+                              setIsAddExpenseOpen(true)
+                            }}
+                          >
+                            Edit
+                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-destructive"
@@ -250,8 +297,8 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
       <Dialog open={isAddExpenseOpen} onOpenChange={setIsAddExpenseOpen}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Add New Expense</DialogTitle>
-            <DialogDescription>Enter the details of the new expense.</DialogDescription>
+            <DialogTitle>{editingExpense ? "Edit Expense" : "Add New Expense"}</DialogTitle>
+            <DialogDescription>{editingExpense ? "Update this expense." : "Enter the details of the new expense."}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
@@ -320,7 +367,7 @@ export function ExpenseList({ businessId, projectId }: ExpenseListProps) {
             <Button variant="outline" onClick={() => setIsAddExpenseOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAddExpense}>Add Expense</Button>
+            <Button onClick={handleAddExpense}>{editingExpense ? "Save changes" : "Add Expense"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
