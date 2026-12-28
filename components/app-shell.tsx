@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { CommandMenu, type CommandMode } from "@/components/command-menu"
 import { Sidebar } from "@/components/sidebar"
+import { TaskPanel } from "@/components/tasks/task-panel"
 
 const COLLAPSED_KEY = "macrum_sidebar_collapsed"
 
@@ -84,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transition-transform duration-200 md:hidden",
+          "fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] transition-transform duration-200 md:hidden",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
         aria-label="Mobile navigation"
@@ -103,6 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
+      <TaskPanel />
       <CommandMenu mode={commandMode} onModeChange={setCommandMode} />
 
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">{children}</main>

@@ -1,18 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import { notFound, useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { useFeatures } from "@/context/features-context"
-import { TaskList } from "@/components/task-list"
+import { TaskWorkspace } from "@/components/tasks/task-workspace"
 import { ExpenseList } from "@/components/expense-list"
 import { DeleteProjectButton } from "@/components/delete-project-button"
-import { ArrowLeft, CalendarClock, Pencil, Sparkles } from "lucide-react"
+import { ChevronRight, Pencil, Sparkles } from "lucide-react"
 import { HealthBadge } from "@/components/health-badge"
 import { ProjectUpdates } from "@/components/project-updates"
 import { currentHealth } from "@/lib/health"
@@ -24,55 +22,25 @@ import { useBusinesses } from "@/context/business-context"
 import { useTasks } from "@/context/task-context"
 import { TaskBreakdownDialog } from "@/components/ai/task-breakdown-dialog"
 import { formatDistanceToNow } from "date-fns"
-import { Skeleton } from "@/components/ui/skeleton"
 
 export default function ProjectPage() {
   const params = useParams()
   const id = params.id as string
-  const { getProject, isLoading: projectsLoading } = useProjects()
+  const { getProject, updateProject } = useProjects()
   const { getBusiness } = useBusinesses()
-  const [isLoading, setIsLoading] = useState(true)
-  const [project, setProject] = useState<Project | null>(null)
   const [editOpen, setEditOpen] = useState(false)
   const { ai } = useFeatures()
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const { tasks } = useTasks()
   const { clients } = useClientContext()
+  // After Delete, keep showing the project until the next page opens.
+  const last = useRef<Project | undefined>(undefined)
+  const project = getProject(id) ?? last.current
+  last.current = project
 
-  // Effect to handle project loading with retry logic
-  useEffect(() => {
-    const loadProject = () => {
-      const foundProject = getProject(id)
-      if (foundProject) {
-        setProject(foundProject)
-        setIsLoading(false)
-      } else if (!projectsLoading) {
-        // If projects are loaded but project not found, show not found
-        setIsLoading(false)
-      }
-      // If projects are still loading, keep waiting
-    }
-
-    loadProject()
-
-    // Retry loading after a short delay in case the project was just created
-    const retryTimeout = setTimeout(loadProject, 500)
-
-    return () => clearTimeout(retryTimeout)
-  }, [id, getProject, projectsLoading])
-
-  // Show loading state
-  if (isLoading || projectsLoading) {
-    return <ProjectDetailSkeleton />
-  }
-
-  // Show not found state
-  if (!project) {
-    return notFound()
-  }
+  if (!project) return notFound()
 
   const progress = projectProgress(project, tasks)
-  const start = parseDate(project.startDate)
   const due = parseDate(project.dueDate)
 
   // Get business data if available
@@ -81,53 +49,39 @@ export default function ProjectPage() {
   const people = business ? clients.filter((person) => person.businessId === business.id) : []
   const latest = project.updates?.[0]
 
+  const side = business && SIDES[sideOf(business)]
+  const select =
+    "h-8 cursor-pointer rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <Link href={business ? `/businesses/${project.businessId}` : "/projects"}>
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to {business ? business.name : "Projects"}
-            </Button>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Where this project sits" className="flex min-w-0 flex-wrap items-center gap-1 text-sm text-muted-foreground">
+          <Link href={side?.listHref ?? "/projects"} className="hover:text-foreground hover:underline">
+            {side?.label ?? "All projects"}
           </Link>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <HealthBadge health={currentHealth(project)} />
-          <Badge
-            variant={
-              project.status === "in-progress"
-                ? "default"
-                : project.status === "in-review"
-                  ? "secondary"
-                  : project.status === "planning"
-                    ? "outline"
-                    : project.status === "completed"
-                      ? "secondary"
-                      : "default"
-            }
-          >
-            {project.status.replace("-", " ").replace(/\b\w/g, (l: string) => l.toUpperCase())}
-          </Badge>
-          <Badge
-            variant={
-              project.priority === "high" ? "destructive" : project.priority === "medium" ? "default" : "secondary"
-            }
-          >
-            {project.priority}
-          </Badge>
+          {business && (
+            <>
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+              <Link href={`/businesses/${business.id}`} className="hover:text-foreground hover:underline">
+                {business.name}
+              </Link>
+            </>
+          )}
+        </nav>
+        <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
             <Pencil className="mr-2 h-4 w-4" />
             Edit or move
           </Button>
-          <DeleteProjectButton projectId={project.id} businessId={project.businessId} />
+          <DeleteProjectButton projectId={project.id} businessId={project.businessId} variant="ghost" />
           <ProjectEditDialog project={project} open={editOpen} onOpenChange={setEditOpen} />
         </div>
       </div>
 
       <div>
         <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
-        <p className="mt-2 text-muted-foreground">{project.description}</p>
+        {project.description && <p className="mt-2 max-w-prose whitespace-pre-wrap text-muted-foreground">{project.description}</p>}
         {latest?.note && (
           <p className="mt-3 max-w-prose whitespace-pre-wrap text-sm">
             <span className="font-medium">Latest update: </span>
@@ -139,69 +93,45 @@ export default function ProjectPage() {
             Open code repository
           </a>
         )}
-        <p className="text-xs text-muted-foreground mt-2">
-          Created {formatDistanceToNow(new Date(project.createdAt), { addSuffix: true })}
-          {project.updatedAt !== project.createdAt &&
-            ` • Updated ${formatDistanceToNow(new Date(project.updatedAt), { addSuffix: true })}`}
-        </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Progress</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{progress.percent}%</div>
-            <Progress value={progress.percent} className="h-2 mt-2" />
-            <p className="text-xs text-muted-foreground mt-1">
-              {progress.done} of {progress.total} tasks completed
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Timeline</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-muted-foreground" />
-              <div className="text-sm">
-                {start && due
-                  ? `${start.toLocaleDateString()} - ${due.toLocaleDateString()}`
-                  : due
-                    ? due.toLocaleDateString()
-                    : "No due date"}
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {due ? `Due ${formatDistanceToNow(due, { addSuffix: true })}` : "Set one with Edit"}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">{business ? SIDES[sideOf(business)].label : "Company"}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {business ? (
-              <Link href={`/businesses/${project.businessId}`} className="text-sm hover:underline">
-                {business.name}
-              </Link>
-            ) : (
-              <span className="text-sm text-muted-foreground">No company. Use Edit to pick one.</span>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Tasks</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{progress.total}</div>
-            <p className="text-xs text-muted-foreground">{progress.done} completed</p>
-          </CardContent>
-        </Card>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y py-3 text-sm">
+        <label className="flex items-center gap-2 text-muted-foreground">
+          Stage
+          <select
+            value={project.status}
+            onChange={(e) => updateProject(project.id, { status: e.target.value as Project["status"] })}
+            className={`${select} text-foreground`}
+          >
+            <option value="planning">Planning</option>
+            <option value="in-progress">In progress</option>
+            <option value="in-review">In review</option>
+            <option value="completed">Completed</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-muted-foreground">
+          Priority
+          <select
+            value={project.priority}
+            onChange={(e) => updateProject(project.id, { priority: e.target.value as Project["priority"] })}
+            className={`${select} text-foreground`}
+          >
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <HealthBadge health={currentHealth(project)} />
+        <span>
+          <span className="text-muted-foreground">Due </span>
+          {due ? `${due.toLocaleDateString()} (${formatDistanceToNow(due, { addSuffix: true })})` : "not set"}
+        </span>
+        <span className="flex min-w-[12rem] flex-1 items-center gap-3">
+          <Progress value={progress.percent} className="h-2 max-w-[14rem]" aria-label="Tasks done" />
+          <span className="whitespace-nowrap">
+            {progress.done} of {progress.total} tasks done
+          </span>
+        </span>
       </div>
 
       <Tabs defaultValue="tasks" className="w-full">
@@ -212,18 +142,13 @@ export default function ProjectPage() {
           <TabsTrigger value="people">People</TabsTrigger>
         </TabsList>
         <TabsContent value="tasks" className="mt-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">Tasks</h2>
-            <div className="flex items-center gap-2">
-              {ai && (
-                <Button variant="outline" size="sm" onClick={() => setBreakdownOpen(true)}>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  Break down into tasks
-                </Button>
-              )}
-            </div>
-          </div>
-          <TaskList projectId={project.id} />
+          {ai && (
+            <Button variant="outline" size="sm" className="mb-4" onClick={() => setBreakdownOpen(true)}>
+              <Sparkles className="mr-2 h-4 w-4" />
+              Break down into tasks
+            </Button>
+          )}
+          <TaskWorkspace projectId={project.id} />
           <TaskBreakdownDialog
             open={breakdownOpen}
             onOpenChange={setBreakdownOpen}
@@ -264,50 +189,6 @@ export default function ProjectPage() {
           )}
         </TabsContent>
       </Tabs>
-    </div>
-  )
-}
-
-function ProjectDetailSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-10 w-24" />
-        </div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-6 w-16" />
-          <Skeleton className="h-6 w-16" />
-          <Skeleton className="h-10 w-24" />
-          <Skeleton className="h-10 w-24" />
-        </div>
-      </div>
-
-      <div>
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="mt-2 h-4 w-full max-w-xl" />
-        <Skeleton className="mt-2 h-3 w-48" />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="pb-2">
-              <Skeleton className="h-4 w-24" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-8 w-16" />
-              <Skeleton className="h-2 w-full mt-2" />
-              <Skeleton className="h-3 w-32 mt-1" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-full max-w-md" />
-        <Skeleton className="h-64 w-full" />
-      </div>
     </div>
   )
 }

@@ -70,7 +70,7 @@ export function AgentProvider({ children }: { children: React.ReactNode }) {
         prev.map((a) => (a.id === id ? { ...a, ...updates, updatedAt: new Date().toISOString() } : a)),
       ),
     deleteAgent: (id) => {
-      for (const task of tasks) if (task.agentId === id) void updateTask(task.id, { agentId: undefined })
+      for (const task of tasks) if (task.agentId === id) void updateTask(task.id, { agentId: undefined }, true)
       setAgents((prev) => prev.filter((a) => a.id !== id))
     },
     addWork: (item) =>

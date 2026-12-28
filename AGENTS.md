@@ -58,7 +58,10 @@ version with `VULNERABLE_NEXTJS_VERSION`.)
   `components/company-section.tsx`. Detail pages are shared: `/businesses/[id]`.
 - Kind `person` is shown at `/contacts`. It is not the Clients section.
 - Project health (`lib/health.ts`): updates live on the project as `updates`, newest first.
-- Tasks: due-date sections and repeats in `lib/tasks.ts`, one-line entry in `lib/quick-add.ts`.
+- Tasks: rules (sub-tasks, repeats, due-date sections) in `lib/tasks.ts`, one-line entry in `lib/quick-add.ts`.
+- A sub-task is a task with a `parentId`. Always read them through `taskTree`, which survives missing parents and loops.
+- `components/tasks/task-workspace.tsx` is the one task view for all tasks, a company and a project.
+  Any page can open a task in the side panel with `useOpenTask()`; it sits in the address as `?task=id`.
 - The app is light by default (`app/providers.tsx`).
 - This repo is public. Never commit client names or records; load them through
   Settings, Import backup.

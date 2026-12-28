@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react"
 import { toast } from "@/components/ui/use-toast"
-import { useCloudList } from "@/context/cloud-context"
+import { useCloud, useCloudList } from "@/context/cloud-context"
 import type { ProjectUpdate } from "@/lib/health"
 
 // Generate a simple ID function to avoid external dependencies
@@ -47,6 +47,7 @@ const ProjectContext = createContext<ProjectContextType | undefined>(undefined)
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects, isLoading] = useCloudList<Project>("project")
+  const { setItems } = useCloud()
 
   const getProject = (id: string) => {
     return projects.find((project) => project.id === id)
@@ -140,6 +141,10 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         const updated = prev.filter((p) => p.id !== id)
         return updated
       })
+      // The confirmation says these go too.
+      const inProject = (item: object) => (item as { projectId?: string }).projectId === id
+      setItems("task", (prev) => prev.filter((item) => !inProject(item)))
+      setItems("expense", (prev) => prev.filter((item) => !inProject(item)))
 
       toast({
         title: "Success",

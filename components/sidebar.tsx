@@ -9,7 +9,8 @@ import { useAgents } from "@/context/agent-context"
 import { useCloud } from "@/context/cloud-context"
 import { useFeatures } from "@/context/features-context"
 import { supabase } from "@/lib/supabase"
-import { SIDES } from "@/lib/sides"
+import { WorkspaceTree } from "@/components/workspace-tree"
+import { SIDES, newCompanyHref, type Side } from "@/lib/sides"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { CommandMode } from "@/components/command-menu"
@@ -46,6 +47,8 @@ interface NavigationSection {
   title?: string
   /** Colored marker that tells the two sides apart. */
   accent?: string
+  /** Lists this side's companies and projects when the sidebar is wide. */
+  side?: Side
   items: NavigationItem[]
 }
 
@@ -53,23 +56,26 @@ const sections: NavigationSection[] = [
   {
     items: [
       { name: "Dashboard", href: "/", icon: Home },
+      { name: "Tasks", href: "/tasks", icon: CheckSquare },
       { name: "Agent team", href: "/agents", icon: Bot },
     ],
   },
   {
     title: SIDES.portfolio.label,
     accent: SIDES.portfolio.accent,
+    side: "portfolio",
     items: [
-      { name: "Companies", href: SIDES.portfolio.listHref, icon: Building2 },
-      { name: "Projects", href: SIDES.portfolio.projectsHref, icon: FolderOpen },
+      { name: "All companies", href: SIDES.portfolio.listHref, icon: Building2 },
+      { name: "Portfolio projects", href: SIDES.portfolio.projectsHref, icon: FolderOpen },
     ],
   },
   {
     title: SIDES.client.label,
     accent: SIDES.client.accent,
+    side: "client",
     items: [
-      { name: "Companies", href: SIDES.client.listHref, icon: Briefcase },
-      { name: "Projects", href: SIDES.client.projectsHref, icon: FolderOpen },
+      { name: "All clients", href: SIDES.client.listHref, icon: Briefcase },
+      { name: "Client projects", href: SIDES.client.projectsHref, icon: FolderOpen },
       { name: "Deals", href: "/deals", icon: Handshake },
     ],
   },
@@ -77,7 +83,6 @@ const sections: NavigationSection[] = [
     title: "Everything",
     items: [
       { name: "All projects", href: "/projects", icon: Layers },
-      { name: "Tasks", href: "/tasks", icon: CheckSquare },
       { name: "People", href: "/contacts", icon: Users },
       { name: "Calendar", href: "/calendar", icon: Calendar },
       { name: "Notebook", href: "/notebook", icon: BookOpen },
@@ -183,15 +188,27 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                 (collapsed ? (
                   <div className={cn("mx-auto mb-2 h-1 w-6 rounded", section.accent ?? "bg-border")} />
                 ) : (
-                  <p className="mb-1 flex items-center gap-2 px-4 text-xs font-semibold text-muted-foreground">
+                  <div className="mb-1 flex items-center gap-2 pl-4 pr-1 text-xs font-semibold text-muted-foreground">
                     {section.accent && <span className={cn("h-2 w-2 rounded-full", section.accent)} />}
                     {section.title}
-                  </p>
+                    {section.side && (
+                      <Link
+                        href={newCompanyHref(section.side)}
+                        onClick={onNavigate}
+                        aria-label={`Add a ${SIDES[section.side].singular}`}
+                        title={`Add a ${SIDES[section.side].singular}`}
+                        className="ml-auto flex h-6 w-6 items-center justify-center rounded hover:bg-gray-200 hover:text-foreground dark:hover:bg-gray-800"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                  </div>
                 ))}
+              {section.side && !collapsed && <WorkspaceTree side={section.side} onNavigate={onNavigate} />}
               {section.items.filter((item) => item.href !== "/twenty" || twenty).map((item) => {
                 const isActive = pathname === item.href
                 const fullName =
-                  section.accent && section.title ? `${section.title}: ${item.name}` : item.name
+                  item.name
                 return (
                   <Button
                     key={item.href}
@@ -199,7 +216,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                     variant={isActive ? "secondary" : "ghost"}
                     className={cn(
                       "w-full",
-                      collapsed ? "justify-center px-0" : "justify-start",
+                      collapsed ? "justify-center px-0" : "h-8 justify-start px-3",
                       isActive && "bg-gray-200 dark:bg-gray-800",
                     )}
                   >

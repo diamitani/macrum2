@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ApprovalDemo } from "@/components/marketing/approval-demo"
 import { TwoSidesDemo } from "@/components/marketing/two-sides-demo"
+import { WorkspaceDemo } from "@/components/marketing/workspace-demo"
 import { StatusPageView } from "@/components/status-page-view"
 import { Button } from "@/components/ui/button"
 import { PRO_PAYMENT_LINK } from "@/lib/config"
@@ -94,6 +95,8 @@ export default function MarketingPage() {
       </section>
 
       <TwoSidesDemo />
+
+      <WorkspaceDemo />
 
       <section id="agents" className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:items-start lg:gap-20">
         <div>

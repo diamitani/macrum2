@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, isBefore, startOfDay } from "date-fns"
+import { addDays, addMonths, addWeeks, differenceInCalendarDays, isBefore, startOfDay } from "date-fns"
 import { parseDate } from "@/lib/sides"
 import { generateId } from "@/lib/utils"
 import type { Task } from "@/context/task-context"
@@ -56,6 +56,88 @@ export function applyTaskChange(existing: Task, updates: Partial<Task>): { updat
     updated.nextTaskId = undefined
   }
   return { updated, next, undoId }
+}
+
+export const STATUSES: { value: Task["status"]; label: string; tone: string }[] = [
+  { value: "todo", label: "To do", tone: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100" },
+  { value: "in-progress", label: "In progress", tone: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-100" },
+  { value: "in-review", label: "In review", tone: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100" },
+  { value: "completed", label: "Done", tone: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100" },
+]
+export const PRIORITIES: { value: Task["priority"]; label: string }[] = [
+  { value: "high", label: "High" },
+  { value: "medium", label: "Medium" },
+  { value: "low", label: "Low" },
+]
+
+/**
+ * Sub-tasks are tasks with a `parentId`, to any depth. A task whose parent is missing, or that
+ * somehow ends up inside itself, counts as top level so it can never disappear.
+ */
+export function taskTree<T extends { id: string; parentId?: string }>(tasks: T[]) {
+  const byId = new Map(tasks.map((task) => [task.id, task]))
+  const looped = (task: T) => {
+    const seen = new Set<string>()
+    for (let at: T | undefined = task; at; at = at.parentId ? byId.get(at.parentId) : undefined) {
+      if (seen.has(at.id)) return true
+      seen.add(at.id)
+    }
+    return false
+  }
+  const roots: T[] = []
+  const children = new Map<string, T[]>()
+  for (const task of tasks) {
+    if (!task.parentId || !byId.has(task.parentId) || looped(task)) roots.push(task)
+    else children.set(task.parentId, [...(children.get(task.parentId) ?? []), task])
+  }
+  return { roots, childrenOf: (id: string) => children.get(id) ?? [] }
+}
+
+/** Every task below this one. */
+export function descendants<T extends { id: string; parentId?: string }>(tasks: T[], id: string): T[] {
+  const { childrenOf } = taskTree(tasks)
+  const found: T[] = []
+  const queue = [...childrenOf(id)]
+  for (let task = queue.shift(); task; task = queue.shift()) {
+    found.push(task)
+    queue.push(...childrenOf(task.id))
+  }
+  return found
+}
+
+/** The tasks above this one, outermost first. */
+export function ancestors<T extends { id: string; parentId?: string }>(tasks: T[], task: T): T[] {
+  const path: T[] = []
+  let at = tasks.find((t) => t.id === task.parentId)
+  while (at && at.id !== task.id && !path.includes(at)) {
+    path.unshift(at)
+    const parentId: string | undefined = at.parentId
+    at = tasks.find((t) => t.id === parentId)
+  }
+  return path
+}
+
+/** Fresh sub-tasks for the next round of a repeating task, with due dates moved along by the same amount. */
+export function copySubtasks(tasks: Task[], from: Task, to: Task): Task[] {
+  const start = parseDate(from.dueDate)
+  const end = parseDate(to.dueDate)
+  const shift = start && end ? differenceInCalendarDays(end, start) : null
+  // A finished repeating sub-task already made its own next one, which is in the list too.
+  const originals = descendants(tasks, from.id).filter((task) => !task.nextTaskId)
+  const newId = new Map([[from.id, to.id], ...originals.map((task): [string, string] => [task.id, generateId()])])
+  return originals.map((task) => {
+    const due = parseDate(task.dueDate)
+    return {
+      ...task,
+      id: newId.get(task.id)!,
+      parentId: newId.get(task.parentId!) ?? to.id,
+      status: "todo",
+      dueDate: due && shift !== null ? addDays(due, shift).toISOString() : undefined,
+      dependsOn: [],
+      createdAt: to.createdAt,
+      updatedAt: to.updatedAt,
+    }
+  })
 }
 
 export type DueBucket = "overdue" | "today" | "week" | "later" | "none" | "done"

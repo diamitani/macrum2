@@ -1,127 +1,104 @@
 "use client"
 
-import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors, useDroppable } from "@dnd-kit/core"
-import { useDraggable } from "@dnd-kit/core"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { CalendarDays, Flag } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { DndContext, type DragEndEvent, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core"
+import { format } from "date-fns"
+import { Bot, CalendarDays, ListTree } from "lucide-react"
+import { AddRow, useOpenTask } from "@/components/tasks/fields"
+import { useAgents } from "@/context/agent-context"
+import { useProjects } from "@/context/project-context"
 import { useTasks, type Task } from "@/context/task-context"
+import { STATUSES, byDueThenPriority, dueBucket, taskTree } from "@/lib/tasks"
+import { cn } from "@/lib/utils"
 
-type TaskStatus = Task["status"]
-
-const COLUMNS: { value: TaskStatus; label: string }[] = [
-  { value: "todo", label: "Todo" },
-  { value: "in-progress", label: "In Progress" },
-  { value: "in-review", label: "In Review" },
-  { value: "completed", label: "Completed" },
-]
-
-const priorityVariant: Record<Task["priority"], "default" | "secondary" | "destructive"> = {
-  low: "secondary",
-  medium: "default",
-  high: "destructive",
-}
-
-function TaskBoardCard({ task }: { task: Task }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: task.id,
-    data: { task },
-  })
-
+function BoardCard({ task, parts, showProject }: { task: Task; parts: Task[]; showProject: boolean }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id })
+  const { agents } = useAgents()
+  const { getProject } = useProjects()
+  const openTask = useOpenTask()
+  const agent = agents.find((a) => a.id === task.agentId)
   return (
-    <Card
+    <div
       ref={setNodeRef}
-      {...listeners}
       {...attributes}
-      className={cn("cursor-grab active:cursor-grabbing touch-none", isDragging && "opacity-50 shadow-lg ring-2 ring-primary")}
+      {...listeners}
+      style={transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined}
+      onClick={() => openTask(task.id)}
+      onKeyDown={(e) => e.key === "Enter" && openTask(task.id)}
+      className={cn(
+        "cursor-pointer select-none rounded-md border bg-background p-3 text-left text-sm hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isDragging && "relative z-10 cursor-grabbing shadow-lg",
+      )}
     >
-      <CardContent className="p-3 space-y-2">
-        <p className="text-sm font-medium line-clamp-2">{task.title}</p>
-        {task.description && (
-          <p className="text-xs text-muted-foreground line-clamp-2">{task.description}</p>
+      <p className={cn("font-medium leading-snug", task.status === "completed" && "text-muted-foreground line-through")}>{task.title}</p>
+      {showProject && <p className="mt-0.5 truncate text-xs text-muted-foreground">{getProject(task.projectId)?.name}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground empty:hidden">
+        {task.priority === "high" && <span className="font-semibold text-red-700 dark:text-red-300">High</span>}
+        {task.dueDate && (
+          <span className={cn("flex items-center gap-1", dueBucket(task) === "overdue" && "font-semibold text-red-700 dark:text-red-300")}>
+            <CalendarDays className="h-3 w-3" aria-hidden />
+            {format(new Date(task.dueDate), "MMM d")}
+          </span>
         )}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant={priorityVariant[task.priority]} className="text-[10px]">
-            <Flag className="mr-1 h-3 w-3" />
-            {task.priority}
-          </Badge>
-          {task.dueDate && (
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="h-3 w-3" />
-              {new Date(task.dueDate).toLocaleDateString()}
-            </span>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function TaskBoardColumn({
-  status,
-  label,
-  count,
-  children,
-}: {
-  status: TaskStatus
-  label: string
-  count: number
-  children: React.ReactNode
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id: status })
-
-  return (
-    <div className="flex min-h-[420px] w-72 shrink-0 flex-col rounded-lg border bg-muted/40">
-      <div className="flex items-center gap-2 px-3 py-3 border-b">
-        <h3 className="text-sm font-semibold">{label}</h3>
-        <Badge variant="secondary">{count}</Badge>
-      </div>
-      <div
-        ref={setNodeRef}
-        className={cn("flex flex-1 flex-col gap-2 p-2 transition-colors", isOver && "rounded-b-lg bg-primary/10")}
-      >
-        {children}
+        {parts.length > 0 && (
+          <span className="flex items-center gap-1">
+            <ListTree className="h-3 w-3" aria-hidden />
+            {parts.filter((t) => t.status === "completed").length}/{parts.length}
+            <span className="sr-only">sub-tasks done</span>
+          </span>
+        )}
+        {agent && (
+          <span className="flex items-center gap-1">
+            <Bot className="h-3 w-3" aria-hidden />
+            {agent.name}
+          </span>
+        )}
       </div>
     </div>
   )
 }
 
-interface TaskBoardProps {
-  tasks: Task[]
-  projectId?: string
+function Column({ status, label, count, children }: { status: string; label: string; count: number; children: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status })
+  return (
+    <section
+      ref={setNodeRef}
+      aria-label={label}
+      className={cn("flex min-h-[20rem] w-64 shrink-0 flex-col lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink gap-2 rounded-lg bg-muted/60 p-2", isOver && "ring-2 ring-blue-600")}
+    >
+      <h3 className="px-1 py-1 text-sm font-semibold">
+        {label} <span className="ml-1 font-normal text-muted-foreground">{count}</span>
+      </h3>
+      {children}
+    </section>
+  )
 }
 
-export function TaskBoard({ tasks, projectId }: TaskBoardProps) {
-  const { updateTask } = useTasks()
-
+/** Top-level tasks by status. Drag to change status, click to open. */
+export function TaskBoard({ tasks, projectId, showProject }: { tasks: Task[]; projectId?: string; showProject: boolean }) {
+  const { tasks: allTasks, updateTask } = useTasks()
+  const tree = taskTree(allTasks)
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    // Hold to drag on touch, so a swipe still scrolls.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   )
-
-  const visibleTasks = projectId && projectId !== "all" ? tasks.filter((t) => t.projectId === projectId) : tasks
-
-  const handleDragEnd = async (event: DragEndEvent) => {
-    const { active, over } = event
-    if (!over) return
-    const newStatus = over.id as TaskStatus
-    const task = visibleTasks.find((t) => t.id === active.id)
-    if (task && task.status !== newStatus) {
-      await updateTask(task.id, { status: newStatus })
-    }
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const status = STATUSES.find((s) => s.value === over?.id)?.value
+    const task = tasks.find((t) => t.id === active.id)
+    if (status && task && task.status !== status) void updateTask(task.id, { status }, true)
   }
-
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <div className="flex gap-4 overflow-x-auto pb-4">
-        {COLUMNS.map((col) => {
-          const columnTasks = visibleTasks.filter((t) => t.status === col.value)
+    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+      <div className="flex gap-3 overflow-x-auto pb-4">
+        {STATUSES.map(({ value, label }) => {
+          const own = tasks.filter((t) => t.status === value).sort(byDueThenPriority)
           return (
-            <TaskBoardColumn key={col.value} status={col.value} label={col.label} count={columnTasks.length}>
-              {columnTasks.map((task) => (
-                <TaskBoardCard key={task.id} task={task} />
+            <Column key={value} status={value} label={label} count={own.length}>
+              {own.map((task) => (
+                <BoardCard key={task.id} task={task} parts={tree.childrenOf(task.id)} showProject={showProject} />
               ))}
-            </TaskBoardColumn>
+              {projectId && value !== "completed" && <AddRow label="Add a task" preset={{ projectId, status: value }} className="px-1" />}
+            </Column>
           )
         })}
       </div>

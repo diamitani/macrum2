@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useBusinesses, type Business } from "@/context/business-context"
 import { useProjects, type Project } from "@/context/project-context"
+import { useOpenTask } from "@/components/tasks/fields"
 import { useTasks } from "@/context/task-context"
 import { useAgents } from "@/context/agent-context"
 import { useFeatures } from "@/context/features-context"
@@ -32,6 +33,7 @@ export default function DashboardPage() {
   const { businesses } = useBusinesses()
   const { projects } = useProjects()
   const { tasks, updateTask } = useTasks()
+  const openTask = useOpenTask()
   const { ai } = useFeatures()
   const { agents, waiting } = useAgents()
 
@@ -118,7 +120,13 @@ export default function DashboardPage() {
                       aria-label={`Done: ${task.title}`}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{task.title}</p>
+                      <button
+                        type="button"
+                        className="block max-w-full truncate rounded text-left font-medium hover:underline"
+                        onClick={() => openTask(task.id)}
+                      >
+                        {task.title}
+                      </button>
                       <Link
                         href={`/projects/${task.projectId}`}
                         className="text-xs text-muted-foreground hover:underline"

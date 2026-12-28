@@ -2,7 +2,7 @@ import { MAX_OUTPUT, agentBrief, type Agent, type Work } from "@/lib/agents"
 import { AgentError, type AgentStore } from "@/lib/agent-store"
 import { HEALTH, HEALTH_KEYS, currentHealth, needsAttention, type Health } from "@/lib/health"
 import { isOverdue, projectProgress, sideOf } from "@/lib/sides"
-import { applyTaskChange, byDueThenPriority, dueBucket } from "@/lib/tasks"
+import { applyTaskChange, byDueThenPriority, copySubtasks, dueBucket } from "@/lib/tasks"
 import { generateId } from "@/lib/utils"
 import type { Business } from "@/context/business-context"
 import type { Project } from "@/context/project-context"
@@ -76,7 +76,7 @@ const findTask = (list: Task[], ref: string) => find("task", list, ref, (t) => t
 const findAgent = (list: Agent[], ref: string) => find("agent", list, ref, (a) => a.name)
 
 const day = (iso?: string) => iso?.slice(0, 10)
-const showTask = (task: Task, projects: Project[], agents: Agent[]) => ({
+const showTask = (task: Task, projects: Project[], agents: Agent[], tasks: Task[]) => ({
   id: task.id,
   title: task.title,
   description: task.description || undefined,
@@ -86,6 +86,11 @@ const showTask = (task: Task, projects: Project[], agents: Agent[]) => ({
   overdue: dueBucket(task) === "overdue" || undefined,
   project: projects.find((p) => p.id === task.projectId)?.name,
   agent: agents.find((a) => a.id === task.agentId)?.name,
+  part_of: tasks.find((t) => t.id === task.parentId)?.title,
+  subtasks:
+    tasks.some((t) => t.parentId === task.id)
+      ? tasks.filter((t) => t.parentId === task.id).map((t) => ({ id: t.id, title: t.title, status: t.status }))
+      : undefined,
 })
 const showProject = (project: Project, companies: Business[], tasks: Task[]) => {
   const progress = projectProgress(project, tasks)
@@ -118,7 +123,10 @@ async function saveTaskChange(store: AgentStore, id: string, updates: Partial<Ta
     next = result.next
     return result.updated
   })
-  if (next) await store.add("task", next)
+  if (next) {
+    await store.add("task", next)
+    for (const copy of copySubtasks(await store.list("task"), saved, next)) await store.add("task", copy)
+  }
   return saved
 }
 
@@ -190,7 +198,7 @@ export const TOOLS: Record<string, Tool> = {
         .filter((t) => !project || t.projectId === project.id)
         .filter((t) => !agent || t.agentId === agent.id)
         .sort(byDueThenPriority)
-      return { total: found.length, tasks: found.slice(0, 100).map((t) => showTask(t, projects, agents)) }
+      return { total: found.length, tasks: found.slice(0, 100).map((t) => showTask(t, projects, agents, tasks)) }
     },
   },
   list_agents: {
@@ -248,7 +256,7 @@ export const TOOLS: Record<string, Tool> = {
         tasks: todo.slice(0, 25).map((t) => {
           const last = own.filter((w) => w.taskId === t.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
           return {
-            ...showTask(t, projects, agents),
+            ...showTask(t, projects, agents, tasks),
             sent_back:
               last?.status === "returned" ? { feedback: last.feedback, previous_output: last.output } : undefined,
           }
@@ -378,19 +386,32 @@ export const TOOLS: Record<string, Tool> = {
     },
   },
   add_task: {
-    description: "Add a task to a project. Give it to an agent, or leave agent out to put it on the owner's own list.",
+    description:
+      "Add a task to a project, or a sub-task to a task by sending parent. Give it to an agent, or leave agent out to put it on the owner's own list.",
     properties: {
-      project: PROJECT,
+      project: text("Project name or id. Not needed when parent is sent."),
+      parent: text("Title or id of the task this is a part of"),
       title: text("Short, starts with a verb"),
       description: text("Everything needed to do it"),
       priority: oneOf(PRIORITIES, "Default medium"),
       due: DUE,
       agent: AGENT,
     },
-    required: ["project", "title"],
+    required: ["title"],
     run: async (store, args) => {
-      const [projects, agents] = await Promise.all([store.list("project"), store.list("agent")])
-      const project = findProject(projects, need(args, "project"))
+      const [projects, tasks, agents] = await Promise.all([
+        store.list("project"),
+        store.list("task"),
+        store.list("agent"),
+      ])
+      const projectRef = str(args, "project")
+      const named = projectRef ? findProject(projects, projectRef) : undefined
+      const parentRef = str(args, "parent")
+      const parent = parentRef
+        ? findTask(named ? tasks.filter((t) => t.projectId === named.id) : tasks, parentRef)
+        : undefined
+      const project = named ?? projects.find((p) => p.id === parent?.projectId)
+      if (!project) throw new AgentError("Send project, or parent to add a sub-task.")
       const agentRef = str(args, "agent")
       const agent = agentRef ? findAgent(agents, agentRef) : undefined
       if (agent) checkCompany(agent, project)
@@ -403,6 +424,7 @@ export const TOOLS: Record<string, Tool> = {
         priority: pick(args, "priority", PRIORITIES) ?? "medium",
         dueDate: dueDate(args),
         projectId: project.id,
+        parentId: parent?.id,
         agentId: agent?.id,
         dependsOn: [],
         createdAt: now,
@@ -410,7 +432,7 @@ export const TOOLS: Record<string, Tool> = {
       }
       await store.add("task", task)
       await store.log("add_task", `${task.title} (${project.name})`)
-      return showTask(task, projects, agents)
+      return showTask(task, projects, agents, [...tasks, task])
     },
   },
   update_task: {
@@ -450,7 +472,7 @@ export const TOOLS: Record<string, Tool> = {
       if (Object.keys(updates).length === 0) throw new AgentError("Nothing to change.")
       const saved = await saveTaskChange(store, task.id, updates)
       await store.log("update_task", `${saved.title}: ${Object.keys(updates).join(", ").replace("Id", "")}`)
-      return showTask(saved, projects, agents)
+      return showTask(saved, projects, agents, tasks)
     },
   },
   post_project_update: {
@@ -494,7 +516,7 @@ export const TOOLS: Record<string, Tool> = {
           .filter((t) => dueBucket(t) === bucket)
           .sort(byDueThenPriority)
           .slice(0, 40)
-          .map((t) => showTask(t, projects, agents))
+          .map((t) => showTask(t, projects, agents, tasks))
       return {
         overdue: due("overdue"),
         due_today: due("today"),
