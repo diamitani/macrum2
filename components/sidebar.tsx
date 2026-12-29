@@ -6,6 +6,7 @@ import { Logo, LogoMark } from "@/components/logo"
 import { cn } from "@/lib/utils"
 import { displayName, useAuth } from "@/context/auth-context"
 import { useAgents } from "@/context/agent-context"
+import { usePrefs, type Part } from "@/context/prefs-context"
 import { useCloud } from "@/context/cloud-context"
 import { useFeatures } from "@/context/features-context"
 import { supabase } from "@/lib/supabase"
@@ -20,7 +21,6 @@ import {
   Building2,
   Layers,
   FolderOpen,
-  Users,
   Calendar,
   Bot,
   Settings,
@@ -40,6 +40,8 @@ interface NavigationItem {
   name: string
   href: string
   icon: React.ComponentType<{ className?: string }>
+  /** Hidden when you switch this part off. */
+  part?: Part
 }
 
 interface NavigationSection {
@@ -57,8 +59,9 @@ const sections: NavigationSection[] = [
     items: [
       { name: "Dashboard", href: "/", icon: Home },
       { name: "Tasks", href: "/tasks", icon: CheckSquare },
-      { name: "Calendar", href: "/calendar", icon: Calendar },
-      { name: "Agent team", href: "/agents", icon: Bot },
+      { name: "Calendar", href: "/calendar", icon: Calendar, part: "calendar" },
+      { name: "CRM", href: "/crm", icon: Handshake, part: "crm" },
+      { name: "Agent team", href: "/agents", icon: Bot, part: "agents" },
     ],
   },
   {
@@ -77,15 +80,13 @@ const sections: NavigationSection[] = [
     items: [
       { name: "All clients", href: SIDES.client.listHref, icon: Briefcase },
       { name: "Client projects", href: SIDES.client.projectsHref, icon: FolderOpen },
-      { name: "Deals", href: "/deals", icon: Handshake },
     ],
   },
   {
     title: "Everything",
     items: [
       { name: "All projects", href: "/projects", icon: Layers },
-      { name: "People", href: "/contacts", icon: Users },
-      { name: "Notebook", href: "/notebook", icon: BookOpen },
+      { name: "Notebook", href: "/notebook", icon: BookOpen, part: "notebook" },
       { name: "Twenty", href: "/twenty", icon: Network },
       { name: "Settings", href: "/settings", icon: Settings },
     ],
@@ -111,6 +112,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
   const { flush, saveState } = useCloud()
   const { waiting } = useAgents()
   const { twenty } = useFeatures()
+  const { shows } = usePrefs()
   const name = displayName(user)
 
   const handleSignOut = async () => {
@@ -182,7 +184,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
       )}
       <ScrollArea className="flex-1 px-3">
         <nav className="space-y-5 py-4">
-          {sections.map((section) => (
+          {sections.filter((section) => !section.side || shows(section.side)).map((section) => (
             <div key={section.title ?? "home"} role="group" aria-label={section.title}>
               {section.title &&
                 (collapsed ? (
@@ -205,7 +207,7 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, onCom
                   </div>
                 ))}
               {section.side && !collapsed && <WorkspaceTree side={section.side} onNavigate={onNavigate} />}
-              {section.items.filter((item) => item.href !== "/twenty" || twenty).map((item) => {
+              {section.items.filter((item) => (item.href !== "/twenty" || twenty) && (!item.part || shows(item.part))).map((item) => {
                 const isActive = pathname === item.href
                 return (
                   <Button

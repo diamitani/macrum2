@@ -1,4 +1,12 @@
 
+/** One thing that happened with a person or a deal. */
+export interface Touch {
+  id: string
+  kind?: "note" | "call" | "email" | "meeting"
+  text: string
+  createdAt: string
+}
+
 export interface Client {
   id: string
   name: string
@@ -10,6 +18,11 @@ export interface Client {
   businessId?: string
   /** Twenty CRM record id after syncing (set via the Twenty sync button). */
   twentyId?: string
+  title?: string
+  hubspotId?: string
+  /** Day to get back to them, YYYY-MM-DD. */
+  followUp?: string
+  activities?: Touch[]
   createdAt: Date
   updatedAt: Date
 }

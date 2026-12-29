@@ -11,6 +11,7 @@ import { ProjectList } from "@/components/project-list"
 import { useClientContext } from "@/context/client-context"
 import { useBusinesses } from "@/context/business-context"
 import { TwentySyncButton } from "@/components/twenty-sync-button"
+import { TouchLog } from "@/components/crm/touch-log"
 import { TwentyBadge } from "@/components/twenty-badge"
 import { FollowupDialog } from "@/components/ai/followup-dialog"
 
@@ -37,8 +38,8 @@ export default function ClientDetailPage() {
     return (
       <div className="space-y-6">
         <Button variant="outline" asChild>
-          <Link href="/contacts">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to People
+          <Link href="/crm">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to CRM
           </Link>
         </Button>
         <div className="flex flex-col items-center justify-center p-8 border rounded-lg">
@@ -55,7 +56,7 @@ export default function ClientDetailPage() {
     if (!confirm(`Delete "${client.name}"?`)) return
     setDeleting(true)
     deleteClient(id)
-    router.push("/contacts")
+    router.push("/crm")
   }
 
   return (
@@ -63,7 +64,7 @@ export default function ClientDetailPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild>
-            <Link href="/contacts" aria-label="Back to People">
+            <Link href="/crm" aria-label="Back to CRM">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
@@ -134,6 +135,15 @@ export default function ClientDetailPage() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      <div className="max-w-2xl">
+        <TouchLog
+          touches={client.activities ?? []}
+          followUp={client.followUp}
+          onLog={(touch) => updateClient(id, { activities: [...(client.activities ?? []), touch] })}
+          onFollowUp={(followUp) => updateClient(id, { followUp })}
+        />
       </div>
 
       <Tabs defaultValue="projects">

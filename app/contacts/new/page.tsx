@@ -13,10 +13,10 @@ function NewPerson() {
   return (
     <div className="max-w-2xl mx-auto py-6">
       <div className="mb-6">
-        <Link href="/contacts">
+        <Link href="/crm">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to People
+            Back to CRM
           </Button>
         </Link>
       </div>

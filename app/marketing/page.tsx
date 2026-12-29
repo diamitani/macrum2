@@ -98,6 +98,32 @@ export default function MarketingPage() {
 
       <WorkspaceDemo />
 
+      <section id="crm" className="border-t">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
+          <h2 className="max-w-2xl text-balance text-4xl font-bold leading-tight tracking-tight">
+            Know who is waiting to hear from you
+          </h2>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-700">
+            Every company has its own people and deals. Log the call, set the day to get back to them, and they appear on
+            your list when it comes.
+          </p>
+          <dl className="mt-12 grid gap-10 md:grid-cols-3">
+            <div>
+              <dt className="font-semibold">Bring what you have</dt>
+              <dd className="mt-1 leading-relaxed text-slate-700">Import from HubSpot, or from a spreadsheet of any other CRM.</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Deals that go quiet speak up</dt>
+              <dd className="mt-1 leading-relaxed text-slate-700">No news for two weeks and it lands on your list.</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Only what you use</dt>
+              <dd className="mt-1 leading-relaxed text-slate-700">No clients? Switch that side off. The menu gets shorter.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
       <section id="agents" className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:items-start lg:gap-20">
         <div>
           <h2 className="text-balance text-4xl font-bold leading-tight tracking-tight">

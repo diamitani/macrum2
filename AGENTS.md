@@ -66,6 +66,13 @@ version with `VULNERABLE_NEXTJS_VERSION`.)
 - This repo is public. Never commit client names or records; load them through
   Settings, Import backup.
 
+## CRM and what you see
+- People are kind `person`, deals kind `deal`. History is `activities` on the record; `followUp` is a `YYYY-MM-DD` day.
+- One screen, `components/crm/crm.tsx`, serves `/crm` and each company's CRM tab. Who to get back to: `lib/crm.ts`.
+- `/api/import/hubspot` takes a pasted HubSpot service key, uses it for one request and never stores or logs it. Keep it so.
+- Switched-off parts live in the user's metadata (`macrum_hidden`, `context/prefs-context.tsx`). Display only: never
+  use it to decide who may see data. A new section in the menu needs a `part` in the sidebar and command menu.
+
 ## Secrets
 - ALL Twenty/AI keys are SERVER-SIDE ONLY. Never use a `NEXT_PUBLIC_` prefix
   for a secret; only server code (`app/api/*`, server actions) may read them.

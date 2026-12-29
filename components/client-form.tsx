@@ -181,7 +181,7 @@ export function ClientForm({ clientId, defaultBusinessId = "", onCancel }: Clien
           <Button
             variant="outline"
             type="button"
-            onClick={onCancel || (() => router.push("/contacts"))}
+            onClick={onCancel || (() => router.push("/crm"))}
             disabled={isSubmitting}
           >
             Cancel

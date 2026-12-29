@@ -9,12 +9,13 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowLeft, PlusCircle, Trash2 } from "lucide-react"
+import { ArrowLeft, Trash2 } from "lucide-react"
 import { useDeals } from "@/context/deal-context"
 import { useBusinesses } from "@/context/business-context"
 import { useClientContext } from "@/context/client-context"
 import { DEAL_STAGES, formatDealAmount, type DealStage } from "@/types/deal"
 import { TwentySyncButton } from "@/components/twenty-sync-button"
+import { TouchLog } from "@/components/crm/touch-log"
 import { TwentyBadge } from "@/components/twenty-badge"
 import { FollowupDialog } from "@/components/ai/followup-dialog"
 
@@ -23,7 +24,7 @@ export default function DealDetailPage() {
   const router = useRouter()
   const id = params.id as string
 
-  const { deals, isLoading, updateDeal, deleteDeal, addDealActivity } = useDeals()
+  const { deals, isLoading, updateDeal, deleteDeal, } = useDeals()
   const { businesses } = useBusinesses()
   const { clients } = useClientContext()
 
@@ -37,7 +38,6 @@ export default function DealDetailPage() {
   const [contactId, setContactId] = useState<string | null>(null)
   const [closeDate, setCloseDate] = useState<string | null>(null)
   const [notes, setNotes] = useState<string | null>(null)
-  const [noteInput, setNoteInput] = useState("")
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -65,8 +65,8 @@ export default function DealDetailPage() {
     return (
       <div className="space-y-6">
         <Button variant="outline" asChild>
-          <Link href="/deals">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Deals
+          <Link href="/crm">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to CRM
           </Link>
         </Button>
         <div className="flex flex-col items-center justify-center p-8 border rounded-lg">
@@ -101,13 +101,7 @@ export default function DealDetailPage() {
     setDeleting(true)
     const ok = await deleteDeal(id)
     setDeleting(false)
-    if (ok) router.push("/deals")
-  }
-
-  const handleAddNote = async () => {
-    if (!noteInput.trim()) return
-    const activity = await addDealActivity(id, noteInput)
-    if (activity) setNoteInput("")
+    if (ok) router.push("/crm")
   }
 
   const company = businesses.find((b) => b.id === deal.companyId)
@@ -118,7 +112,7 @@ export default function DealDetailPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild>
-            <Link href="/deals" aria-label="Back to Deals">
+            <Link href="/crm" aria-label="Back to CRM">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
@@ -273,44 +267,12 @@ export default function DealDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Activity notes</CardTitle>
-              <CardDescription>Append-only log — entries cannot be edited or removed.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex gap-2">
-                <Input
-                  value={noteInput}
-                  onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="Add a note about this deal..."
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleAddNote()
-                  }}
-                />
-                <Button onClick={handleAddNote} disabled={!noteInput.trim()}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Add
-                </Button>
-              </div>
-              {(!deal.activities || deal.activities.length === 0) ? (
-                <p className="text-sm text-muted-foreground">No activity yet. Add the first note above.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {[...deal.activities]
-                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-                    .map((a) => (
-                      <li key={a.id} className="rounded-md border p-3">
-                        <p className="text-sm">{a.text}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {new Date(a.createdAt).toLocaleString()}
-                        </p>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+          <TouchLog
+            touches={deal.activities ?? []}
+            followUp={deal.followUp}
+            onLog={(touch) => void updateDeal(id, { activities: [...(deal.activities ?? []), touch] })}
+            onFollowUp={(followUp) => void updateDeal(id, { followUp })}
+          />
         </div>
       </div>
     </div>

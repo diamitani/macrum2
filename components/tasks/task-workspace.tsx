@@ -103,8 +103,8 @@ export function TaskWorkspace({ projectId, companyId }: TaskWorkspaceProps) {
       (who === "all" || (who === "me" ? !t.agentId : t.agentId === who)) &&
       (project === "all" || t.projectId === project),
   )
-  // By due date every task stands alone, so a late sub-task cannot hide under a parent due later.
-  const nested = grouping !== "due"
+  // By due date or NPAO every task stands alone, so an urgent sub-task cannot hide under a calm parent.
+  const nested = grouping !== "due" && grouping !== "npao"
   // A matching sub-task brings its parents along, to show where it belongs.
   const keep = new Set(matches.flatMap((t) => [t.id, ...ancestors(tasks, t).map((a) => a.id)]))
   const shown = filtering ? tasks.filter((t) => keep.has(t.id)) : tasks
@@ -127,7 +127,7 @@ export function TaskWorkspace({ projectId, companyId }: TaskWorkspaceProps) {
       }))
     }
     if (grouping === "npao") {
-      const open = top.filter((t) => t.status !== "completed")
+      const open = matches.filter((t) => t.status !== "completed")
       return NPAO.map(({ value, label }) => ({
         key: value,
         label,

@@ -2,6 +2,7 @@ export type DealStage = "lead" | "qualified" | "proposal" | "negotiation" | "won
 
 export interface DealActivity {
   id: string
+  kind?: "note" | "call" | "email" | "meeting"
   text: string
   createdAt: string
 }
@@ -17,6 +18,9 @@ export interface Deal {
   closeDate?: string
   notes?: string
   twentyId?: string
+  hubspotId?: string
+  /** Day to get back to it, YYYY-MM-DD. */
+  followUp?: string
   activities: DealActivity[]
   createdAt: string
   updatedAt: string

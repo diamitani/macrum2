@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { usePrefs, type Part } from "@/context/prefs-context"
 import { useBusinesses } from "@/context/business-context"
 import { useProjects } from "@/context/project-context"
 import { useTasks } from "@/context/task-context"
@@ -17,19 +18,18 @@ import { parseQuickAdd } from "@/lib/quick-add"
 import { SIDES, sideOf } from "@/lib/sides"
 import { REPEAT_LABELS } from "@/lib/tasks"
 
-const PAGES = [
+const PAGES: { name: string; href: string; part?: Part }[] = [
   { name: "Dashboard", href: "/" },
-  { name: "Agent team", href: "/agents" },
-  { name: "Portfolio companies", href: "/portfolio" },
-  { name: "Portfolio projects", href: "/portfolio/projects" },
-  { name: "Client companies", href: "/clients" },
-  { name: "Client projects", href: "/clients/projects" },
-  { name: "Deals", href: "/deals" },
+  { name: "Agent team", href: "/agents", part: "agents" },
+  { name: "Portfolio companies", href: "/portfolio", part: "portfolio" },
+  { name: "Portfolio projects", href: "/portfolio/projects", part: "portfolio" },
+  { name: "Client companies", href: "/clients", part: "client" },
+  { name: "Client projects", href: "/clients/projects", part: "client" },
+  { name: "CRM", href: "/crm", part: "crm" },
   { name: "All projects", href: "/projects" },
   { name: "Tasks", href: "/tasks" },
-  { name: "People", href: "/contacts" },
-  { name: "Calendar", href: "/calendar" },
-  { name: "Notebook", href: "/notebook" },
+  { name: "Calendar", href: "/calendar", part: "calendar" },
+  { name: "Notebook", href: "/notebook", part: "notebook" },
   { name: "New project", href: "/projects/new" },
   { name: "Settings", href: "/settings" },
 ]
@@ -91,6 +91,7 @@ interface PanelProps {
 
 function Search({ text, onTextChange, onDone, onAddTask }: PanelProps & { onAddTask: () => void }) {
   const router = useRouter()
+  const { shows } = usePrefs()
   const { businesses } = useBusinesses()
   const { projects } = useProjects()
   const { tasks } = useTasks()
@@ -143,7 +144,7 @@ function Search({ text, onTextChange, onDone, onAddTask }: PanelProps & { onAddT
             </>
           )}
           <CommandGroup heading="Go to">
-            {PAGES.map((page) => (
+            {PAGES.filter((page) => !page.part || shows(page.part)).map((page) => (
               <CommandItem key={page.href} value={page.href} keywords={[page.name]} onSelect={() => go(page.href)}>
                 <ArrowRight className="mr-2 h-4 w-4" />
                 {page.name}

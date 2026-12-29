@@ -12,12 +12,14 @@ import { TaskProvider } from "@/context/task-context"
 import { DealProvider } from "@/context/deal-context"
 import { AgentProvider } from "@/context/agent-context"
 import { PlannerProvider } from "@/context/planner-context"
+import { PrefsProvider } from "@/context/prefs-context"
 import { Toaster } from "@/components/ui/toaster"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
       <AuthProvider>
+        <PrefsProvider>
         <CloudProvider>
           <FeaturesProvider>
             <BusinessProvider>
@@ -35,6 +37,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             </BusinessProvider>
           </FeaturesProvider>
         </CloudProvider>
+        </PrefsProvider>
       </AuthProvider>
       <Toaster />
     </ThemeProvider>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -21,9 +21,10 @@ import { DEAL_STAGES, type DealStage } from "@/types/deal"
 interface DealCreateDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  defaultCompanyId?: string
 }
 
-export function DealCreateDialog({ open, onOpenChange }: DealCreateDialogProps) {
+export function DealCreateDialog({ open, onOpenChange, defaultCompanyId }: DealCreateDialogProps) {
   const { addDeal } = useDeals()
   const { businesses } = useBusinesses()
   const { clients } = useClientContext()
@@ -36,6 +37,9 @@ export function DealCreateDialog({ open, onOpenChange }: DealCreateDialogProps) 
   const [contactId, setContactId] = useState<string>("")
   const [closeDate, setCloseDate] = useState("")
   const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    if (open) setCompanyId(defaultCompanyId ?? "")
+  }, [open, defaultCompanyId])
 
   const reset = () => {
     setName("")

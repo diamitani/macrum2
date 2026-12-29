@@ -22,9 +22,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { ArrowLeft, PlusCircle, Users, Trash, Pencil, Loader2 } from "lucide-react"
+import { ArrowLeft, PlusCircle, Trash, Pencil, Loader2 } from "lucide-react"
 import { useProjects } from "@/context/project-context"
-import { useClientContext } from "@/context/client-context"
+import { Crm } from "@/components/crm/crm"
+import { usePrefs } from "@/context/prefs-context"
 import { SIDES, sideOf } from "@/lib/sides"
 import { useBusinesses } from "@/context/business-context"
 import { TwentySyncButton } from "@/components/twenty-sync-button"
@@ -39,7 +40,7 @@ export default function BusinessPage() {
   const id = params.id as string
   const { getBusiness, updateBusiness, deleteBusiness, isLoading } = useBusinesses()
   const { getProjectsByBusiness } = useProjects()
-  const { clients } = useClientContext()
+  const { shows } = usePrefs()
   const [isDeleting, setIsDeleting] = useState(false)
   const [activeTab, setActiveTab] = useState("projects")
 
@@ -49,8 +50,9 @@ export default function BusinessPage() {
   // Handle tab from URL parameters
   const tab = searchParams.get("tab")
   useEffect(() => {
-    if (tab && ["projects", "tasks", "team", "status", "expenses", "contacts", "settings"].includes(tab)) {
-      setActiveTab(tab)
+    const wanted = tab === "contacts" ? "crm" : tab
+    if (wanted && ["projects", "tasks", "team", "status", "expenses", "crm", "settings"].includes(wanted)) {
+      setActiveTab(wanted)
     }
   }, [tab])
 
@@ -73,7 +75,6 @@ export default function BusinessPage() {
 
   const side = SIDES[sideOf(business)]
   const projects = getProjectsByBusiness(id)
-  const people = clients.filter((person) => person.businessId === id)
 
   const handleDeleteBusiness = async () => {
     setIsDeleting(true)
@@ -246,10 +247,10 @@ export default function BusinessPage() {
         <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="projects">Projects</TabsTrigger>
           <TabsTrigger value="tasks">Tasks</TabsTrigger>
-          <TabsTrigger value="team">Agent team</TabsTrigger>
+          {shows("agents") && <TabsTrigger value="team">Agent team</TabsTrigger>}
           <TabsTrigger value="status">Status page</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
-          <TabsTrigger value="contacts">People</TabsTrigger>
+          {shows("crm") && <TabsTrigger value="crm">CRM</TabsTrigger>}
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="projects" className="mt-6">
@@ -276,35 +277,8 @@ export default function BusinessPage() {
         <TabsContent value="expenses" className="mt-6">
           <ExpenseList businessId={business.id} />
         </TabsContent>
-        <TabsContent value="contacts" className="mt-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">People</h2>
-            <Button asChild>
-              <Link href={`/contacts/new?businessId=${business.id}`}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add person
-              </Link>
-            </Button>
-          </div>
-          {people.length > 0 ? (
-            <ul className="divide-y rounded-lg border">
-              {people.map((person) => (
-                <li key={person.id} className="px-4 py-3">
-                  <Link href={`/contacts/${person.id}`} className="text-sm font-medium hover:underline">
-                    {person.name}
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    {[person.email, person.phone].filter(Boolean).join(" · ")}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-              <Users className="mx-auto mb-3 h-8 w-8" />
-              No one linked to {business.name} yet.
-            </p>
-          )}
+        <TabsContent value="crm" className="mt-6">
+          <Crm companyId={business.id} />
         </TabsContent>
         <TabsContent value="settings" className="mt-6">
           <Card>

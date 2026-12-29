@@ -26,6 +26,10 @@ import { useOpenTask } from "@/components/tasks/fields"
 import { useTasks } from "@/context/task-context"
 import { useAgents } from "@/context/agent-context"
 import { useFeatures } from "@/context/features-context"
+import { useClientContext } from "@/context/client-context"
+import { useDeals } from "@/context/deal-context"
+import { usePrefs } from "@/context/prefs-context"
+import { followUps } from "@/lib/crm"
 import { GetStarted } from "@/components/get-started"
 import { DailyBriefing } from "@/components/ai/daily-briefing"
 
@@ -36,6 +40,9 @@ export default function DashboardPage() {
   const openTask = useOpenTask()
   const { ai } = useFeatures()
   const { agents, waiting } = useAgents()
+  const { clients } = useClientContext()
+  const { deals } = useDeals()
+  const { shows } = usePrefs()
 
   if (businesses.length === 0) return <GetStarted />
 
@@ -75,14 +82,19 @@ export default function DashboardPage() {
     overdueCount: overdueTasks.length,
   }
 
-  const dueNow = tasks.filter((t) => ["overdue", "today"].includes(dueBucket(t))).sort(byDueThenPriority)
-  const attention = projects.filter(needsAttention)
+  // A side you switched off stays off the dashboard, its work included.
+  const hidden = new Set(businesses.filter((b) => !shows(sideOf(b))).map((b) => b.id))
+  const hiddenProjects = new Set(projects.filter((p) => hidden.has(p.businessId)).map((p) => p.id))
+  const dueNow = tasks.filter((t) => !hiddenProjects.has(t.projectId)).filter((t) => ["overdue", "today"].includes(dueBucket(t))).sort(byDueThenPriority)
+  const attention = projects.filter((p) => !hidden.has(p.businessId) && needsAttention(p))
+  const reachOut = shows("crm") ? followUps(clients, deals).filter((f) => !hidden.has(f.companyId ?? "")) : []
+  const sides = SIDE_KEYS.filter(shows)
 
   return (
     <div className="space-y-6">
       <DashboardHeader />
 
-      {waiting.length > 0 && (
+      {shows("agents") && waiting.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/50 p-4">
           <p className="min-w-52 flex-1 text-sm">
             <span className="font-semibold">
@@ -98,19 +110,14 @@ export default function DashboardPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {SIDE_KEYS.map((side) => (
-          <SidePanel key={side} side={side} businesses={businesses} projects={projects} />
-        ))}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>To do today</CardTitle>
-            <CardDescription>Late tasks first, then what is due today</CardDescription>
+            <CardTitle>Needs you</CardTitle>
+            <CardDescription>Late work first, then today, then people to get back to</CardDescription>
           </CardHeader>
           <CardContent>
-            {dueNow.length > 0 ? (
+            {dueNow.length === 0 && reachOut.length === 0 && <p className="py-4 text-sm text-muted-foreground">Nothing needs you today.</p>}
+            {dueNow.length > 0 && (
               <ul className="divide-y">
                 {dueNow.slice(0, TOP_ROWS).map((task) => (
                   <li key={task.id} className="flex items-center gap-3 py-2">
@@ -138,8 +145,21 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="py-4 text-sm text-muted-foreground">Nothing due today.</p>
+            )}
+            {reachOut.length > 0 && (
+              <ul className="divide-y border-t">
+                {reachOut.slice(0, TOP_ROWS).map((item) => (
+                  <li key={item.key} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <Link href={item.href} className="block truncate font-medium hover:underline">
+                        {item.name}
+                      </Link>
+                      <span className="text-xs text-muted-foreground">{businesses.find((b) => b.id === item.companyId)?.name}</span>
+                    </div>
+                    <span className={cn("shrink-0 text-sm", item.late ? "text-destructive" : "text-muted-foreground")}>{item.why}</span>
+                  </li>
+                ))}
+              </ul>
             )}
             <Button asChild variant="link" className="mt-2 h-auto p-0">
               <Link href="/tasks">All tasks{dueNow.length > TOP_ROWS && ` (${dueNow.length - TOP_ROWS} more due)`}</Link>
@@ -182,6 +202,12 @@ export default function DashboardPage() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      <div className={cn("grid gap-6", sides.length > 1 && "lg:grid-cols-2")}>
+        {sides.map((side) => (
+          <SidePanel key={side} side={side} businesses={businesses} projects={projects} />
+        ))}
       </div>
 
       {ai && <DailyBriefing input={{ overdue: overdueTasks, dueToday: dueTodayTasks, pipeline }} />}
